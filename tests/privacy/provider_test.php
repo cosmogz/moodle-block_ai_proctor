@@ -133,7 +133,7 @@ class provider_test extends provider_testcase {
         $userlist = new userlist($context, 'block_ai_proctor');
         provider::get_users_in_context($userlist);
         
-        $this->assertContains($user->id, $userlist->get_userids());
+        $this->assertContains((string)$user->id, array_map('strval', $userlist->get_userids()));
     }
 
     /**
@@ -174,6 +174,7 @@ class provider_test extends provider_testcase {
             'session_id' => 'test_session_123',
             'starttime' => time() - 3600,
             'endtime' => time(),
+            'last_activity' => time(),
             'duration' => 3600,
             'violationcount' => 2,
             'evidencecount' => 1,

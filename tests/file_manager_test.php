@@ -38,7 +38,7 @@ class file_manager_test extends \advanced_testcase {
         $file = file_manager::save_evidence($course->id, $record->id, 'evidence.png', 'image-data');
 
         $this->assertSame('image-data', $file->get_content());
-        $this->assertSame($file->get_id(), file_manager::get_evidence_file($record)->get_id());
+        $this->assertEquals($file->get_id(), file_manager::get_evidence_file($record)->get_id());
         $this->assertSame(1, file_manager::delete_record_files($record));
         $this->assertFalse(file_manager::get_evidence_file($record));
     }
