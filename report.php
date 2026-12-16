@@ -264,4 +264,4 @@ echo $OUTPUT->header();
     <?php endforeach; ?>
 </div>
 
-<?php echo $OUTPUT->footer(); ?>
+<?php echo $OUTPUT->footer();

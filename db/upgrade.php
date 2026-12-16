@@ -133,4 +133,3 @@ function xmldb_block_ai_proctor_upgrade($oldversion) {
 
     return true;
 }
-?>

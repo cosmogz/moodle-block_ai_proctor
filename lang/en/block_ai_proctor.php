@@ -88,4 +88,3 @@ $string['privacy:path:sessions'] = 'AI Proctor Monitoring Sessions';
 $string['privacy:path:config'] = 'AI Proctor Configuration Settings';
 $string['privacy:path:evidence_files'] = 'Evidence Files';
 $string['privacy:metadata:evidence_file'] = 'Metadata about captured evidence files including violation context and AI analysis results.';
-?>
