@@ -64,6 +64,10 @@ class block_ai_proctor extends block_base {
     public function get_content() {
         global $USER, $COURSE, $CFG, $PAGE;
 
+        if (isguestuser()) {
+            return null;
+        }
+
         if ($this->content !== null) { return $this->content; }
         $this->content = new stdClass();
 

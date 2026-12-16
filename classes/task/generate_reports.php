@@ -74,13 +74,13 @@ class generate_reports extends \core\task\scheduled_task {
         
         // Total evidence captured this week
         $stats['total_evidence'] = $DB->count_records_select('block_ai_proctor', 
-            'timecreated >= ?', array($week_ago));
+            'timestamp >= ?', array($week_ago));
         
         // Evidence by type
         $stats['evidence_by_type'] = $DB->get_records_sql(
             "SELECT evidence_type, COUNT(*) as count 
              FROM {block_ai_proctor} 
-             WHERE timecreated >= ? 
+             WHERE timestamp >= ?
              GROUP BY evidence_type",
             array($week_ago)
         );
@@ -89,7 +89,7 @@ class generate_reports extends \core\task\scheduled_task {
         $stats['violations_by_severity'] = $DB->get_records_sql(
             "SELECT severity, COUNT(*) as count 
              FROM {block_ai_proctor} 
-             WHERE timecreated >= ? 
+             WHERE timestamp >= ?
              GROUP BY severity",
             array($week_ago)
         );
@@ -98,13 +98,13 @@ class generate_reports extends \core\task\scheduled_task {
         $stats['active_courses'] = $DB->count_records_sql(
             "SELECT COUNT(DISTINCT courseid) 
              FROM {block_ai_proctor} 
-             WHERE timecreated >= ?",
+             WHERE timestamp >= ?",
             array($week_ago)
         );
         
         // Active sessions this week
         $stats['total_sessions'] = $DB->count_records_select('block_ai_proctor_sessions',
-            'timestarted >= ?', array($week_ago));
+            'starttime >= ?', array($week_ago));
         
         $this->log_info("Generated usage statistics: {$stats['total_evidence']} evidence items, {$stats['active_courses']} courses");
         
@@ -175,9 +175,9 @@ class generate_reports extends \core\task\scheduled_task {
         // Courses with recent activity (last 30 days)
         $month_ago = time() - (30 * 24 * 60 * 60);
         $active_courses = $DB->get_records_sql(
-            "SELECT DISTINCT courseid, MAX(timecreated) as last_activity
+            "SELECT DISTINCT courseid, MAX(timestamp) as last_activity
              FROM {block_ai_proctor} 
-             WHERE timecreated >= ?
+             WHERE timestamp >= ?
              GROUP BY courseid",
             array($month_ago)
         );
@@ -189,7 +189,7 @@ class generate_reports extends \core\task\scheduled_task {
         $retention_cutoff = time() - ($retention_days * 24 * 60 * 60);
         
         $old_records = $DB->count_records_select('block_ai_proctor',
-            'timecreated < ?', array($retention_cutoff));
+            'timestamp < ?', array($retention_cutoff));
         
         $compliance['records_past_retention'] = $old_records;
         $compliance['retention_compliance'] = ($old_records == 0);
@@ -229,8 +229,8 @@ class generate_reports extends \core\task\scheduled_task {
         $config->courseid = 0;
         $config->setting_name = 'weekly_report_' . date('Y-W');
         $config->setting_value = json_encode($report);
-        $config->timecreated = time();
-        $config->timemodified = time();
+        $config->created_at = time();
+        $config->updated_at = $config->created_at;
         
         try {
             $DB->insert_record('block_ai_proctor_config', $config);
@@ -238,7 +238,7 @@ class generate_reports extends \core\task\scheduled_task {
             
             // Clean up old reports (keep last 12 weeks)
             $old_reports = $DB->get_records_select('block_ai_proctor_config',
-                'courseid = 0 AND setting_name LIKE ? ORDER BY timecreated DESC',
+                'courseid = 0 AND setting_name LIKE ? ORDER BY created_at DESC',
                 array('weekly_report_%'));
                 
             if (count($old_reports) > 12) {
@@ -308,7 +308,7 @@ class generate_reports extends \core\task\scheduled_task {
         
         $month_ago = time() - (30 * 24 * 60 * 60);
         $count = $DB->count_records_select('block_ai_proctor', 
-            'timecreated >= ?', array($month_ago));
+            'timestamp >= ?', array($month_ago));
         
         return round($count / 30, 2);
     }

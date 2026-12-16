@@ -249,7 +249,7 @@ class events_test extends \advanced_testcase {
             'other' => ['violation_type' => 'Looking Down', 'evidence_type' => 'image']
         ]);
         $description = $event->get_description();
-        $this->assertStringContainsString('evidence', $description);
+        $this->assertStringContainsString('Evidence', $description);
         $this->assertStringContainsString('captured', $description);
         
         // Test violation detected description  

@@ -95,7 +95,7 @@ final class performance_test extends \advanced_testcase {
             }
 
             // Bulk insert.
-            $DB->insert_records('block_ai_proctor_evidence', $evidence_records);
+            $DB->insert_records('block_ai_proctor', $evidence_records);
         }
 
         $end_time = microtime(true);
@@ -106,7 +106,7 @@ final class performance_test extends \advanced_testcase {
             "Evidence insertion took {$duration} seconds, which is too slow");
 
         // Verify all records were inserted.
-        $count = $DB->count_records('block_ai_proctor_evidence');
+        $count = $DB->count_records('block_ai_proctor');
         $this->assertEquals(1000, $count);
     }
 
@@ -125,26 +125,26 @@ final class performance_test extends \advanced_testcase {
         $queries = [
             // Basic user query.
             function() use ($DB, $user) {
-                return $DB->get_records('block_ai_proctor_evidence', ['userid' => $user->id]);
+                return $DB->get_records('block_ai_proctor', ['userid' => $user->id]);
             },
             // Time-based query.
             function() use ($DB) {
                 $cutoff = time() - 3600;
-                return $DB->get_records_select('block_ai_proctor_evidence', 
+                return $DB->get_records_select('block_ai_proctor',
                     'timestamp > ?', [$cutoff]);
             },
             // Aggregation query.
             function() use ($DB) {
                 return $DB->get_records_sql('
                     SELECT userid, COUNT(*) as count, AVG(ai_confidence) as avg_confidence
-                    FROM {block_ai_proctor_evidence}
+                    FROM {block_ai_proctor}
                     WHERE status = ?
                     GROUP BY userid
                 ', ['active']);
             },
             // Complex filtering query.
             function() use ($DB) {
-                return $DB->get_records_select('block_ai_proctor_evidence',
+                return $DB->get_records_select('block_ai_proctor',
                     'ai_confidence > ? AND violation_type = ? AND timestamp > ?',
                     [80, 'looking_away', time() - 7200]);
             }
@@ -177,7 +177,7 @@ final class performance_test extends \advanced_testcase {
             
             $operations[] = function() use ($DB, $user) {
                 // Read operations.
-                $evidence = $DB->get_records('block_ai_proctor_evidence', 
+                $evidence = $DB->get_records('block_ai_proctor',
                     ['userid' => $user->id]);
                 
                 // Write operations.
@@ -190,7 +190,7 @@ final class performance_test extends \advanced_testcase {
                 $new_evidence->timestamp = time();
                 $new_evidence->status = 'active';
                 
-                return $DB->insert_record('block_ai_proctor_evidence', $new_evidence);
+                return $DB->insert_record('block_ai_proctor', $new_evidence);
             };
         }
 
@@ -209,7 +209,7 @@ final class performance_test extends \advanced_testcase {
             "Concurrent operations took {$duration} seconds, which is too slow");
 
         // Verify all operations completed successfully.
-        $count = $DB->count_records('block_ai_proctor_evidence', 
+        $count = $DB->count_records('block_ai_proctor',
             ['violation_type' => 'test_concurrent']);
         $this->assertEquals(20, $count);
     }
@@ -226,7 +226,7 @@ final class performance_test extends \advanced_testcase {
         $this->create_large_dataset(2000);
 
         // Simulate processing evidence records.
-        $records = $DB->get_records('block_ai_proctor_evidence', [], '', '*', 0, 1000);
+        $records = $DB->get_records('block_ai_proctor', [], '', '*', 0, 1000);
         
         $processed = 0;
         foreach ($records as $record) {
@@ -275,7 +275,7 @@ final class performance_test extends \advanced_testcase {
             $old_records[] = $evidence;
         }
 
-        $DB->insert_records('block_ai_proctor_evidence', $old_records);
+        $DB->insert_records('block_ai_proctor', $old_records);
 
         // Create some recent records.
         $recent_records = [];
@@ -294,13 +294,13 @@ final class performance_test extends \advanced_testcase {
             $recent_records[] = $evidence;
         }
 
-        $DB->insert_records('block_ai_proctor_evidence', $recent_records);
+        $DB->insert_records('block_ai_proctor', $recent_records);
 
         // Test cleanup performance.
         $start_time = microtime(true);
 
         // Simulate cleanup task.
-        $deleted = $DB->delete_records_select('block_ai_proctor_evidence',
+        $deleted = $DB->delete_records_select('block_ai_proctor',
             'timestamp < ? AND status = ?', [$cutoff_time, 'archived']);
 
         $end_time = microtime(true);
@@ -311,7 +311,7 @@ final class performance_test extends \advanced_testcase {
             "Cleanup took {$duration} seconds, which is too slow");
 
         // Verify cleanup was effective.
-        $remaining = $DB->count_records('block_ai_proctor_evidence');
+        $remaining = $DB->count_records('block_ai_proctor');
         $this->assertEquals(200, $remaining); // Only recent records should remain
     }
 
@@ -339,10 +339,10 @@ final class performance_test extends \advanced_testcase {
             $start_time = microtime(true);
 
             if (isset($query['operator'])) {
-                $records = $DB->get_records_select('block_ai_proctor_evidence',
+                $records = $DB->get_records_select('block_ai_proctor',
                     "{$query['field']} {$query['operator']} ?", [$query['value']]);
             } else {
-                $records = $DB->get_records('block_ai_proctor_evidence',
+                $records = $DB->get_records('block_ai_proctor',
                     [$query['field'] => $query['value']]);
             }
 
@@ -385,14 +385,14 @@ final class performance_test extends \advanced_testcase {
 
             // Insert in batches to avoid memory issues.
             if (count($records) >= 100) {
-                $DB->insert_records('block_ai_proctor_evidence', $records);
+                $DB->insert_records('block_ai_proctor', $records);
                 $records = [];
             }
         }
 
         // Insert remaining records.
         if (!empty($records)) {
-            $DB->insert_records('block_ai_proctor_evidence', $records);
+            $DB->insert_records('block_ai_proctor', $records);
         }
     }
 }

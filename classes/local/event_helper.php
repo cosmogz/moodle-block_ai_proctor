@@ -187,8 +187,9 @@ class event_helper {
         $session = new \stdClass();
         $session->courseid = $courseid;
         $session->userid = $userid;
+        $session->session_id = random_string(32);
         $session->starttime = time();
-        $session->endtime = 0;
+        $session->last_activity = $session->starttime;
         $session->violationcount = 0;
         $session->evidencecount = 0;
         $session->systeminfo = json_encode(self::get_system_info());
@@ -217,6 +218,7 @@ class event_helper {
         
         $session->endtime = time();
         $session->duration = $session->endtime - $session->starttime;
+        $session->last_activity = $session->endtime;
         $session->violationcount = $sessiondata['violations'] ?? $session->violationcount;
         $session->evidencecount = $sessiondata['evidence_count'] ?? $session->evidencecount;
         $session->status = 'completed';
