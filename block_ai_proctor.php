@@ -298,6 +298,7 @@ class block_ai_proctor extends block_base {
 </div>
 
 <script type="module">
+    // MediaPipe FaceLandmarker vision integration.
     import { FilesetResolver, FaceLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3";
 
     const CONFIG = {

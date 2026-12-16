@@ -191,6 +191,7 @@ class event_helper {
         $session->endtime = 0;
         $session->violationcount = 0;
         $session->evidencecount = 0;
+        $session->last_activity = time();
         $session->systeminfo = json_encode(self::get_system_info());
         $session->status = 'active';
         
@@ -221,6 +222,7 @@ class event_helper {
         $session->evidencecount = $sessiondata['evidence_count'] ?? $session->evidencecount;
         $session->status = 'completed';
         $session->finaldata = json_encode($sessiondata);
+        $session->last_activity = $session->endtime;
         
         $DB->update_record('block_ai_proctor_sessions', $session);
         
@@ -241,7 +243,9 @@ class event_helper {
     public static function increment_session_violations($sessionid) {
         global $DB;
         
-        $DB->execute("UPDATE {block_ai_proctor_sessions} SET violationcount = violationcount + 1 WHERE id = ?", [$sessionid]);
+        $DB->execute("UPDATE {block_ai_proctor_sessions}
+            SET violationcount = violationcount + 1, last_activity = ?
+            WHERE id = ?", [time(), $sessionid]);
     }
     
     /**
@@ -251,7 +255,9 @@ class event_helper {
     public static function increment_session_evidence($sessionid) {
         global $DB;
         
-        $DB->execute("UPDATE {block_ai_proctor_sessions} SET evidencecount = evidencecount + 1 WHERE id = ?", [$sessionid]);
+        $DB->execute("UPDATE {block_ai_proctor_sessions}
+            SET evidencecount = evidencecount + 1, last_activity = ?
+            WHERE id = ?", [time(), $sessionid]);
     }
     
     /**

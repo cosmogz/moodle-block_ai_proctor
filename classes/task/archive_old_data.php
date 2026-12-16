@@ -59,6 +59,9 @@ class archive_old_data extends \core\task\scheduled_task {
             if ($compress_files) {
                 $this->compress_evidence_files($archive_cutoff, $stats);
             }
+
+            // 2a. Remove old completed monitoring sessions.
+            $this->cleanup_old_sessions($archive_cutoff);
             
             // 3. Generate annual compliance report
             $this->generate_annual_compliance_report($stats);
@@ -91,9 +94,9 @@ class archive_old_data extends \core\task\scheduled_task {
         
         // Find old resolved violations
         $resolved_violations = $DB->get_records_select('block_ai_proctor',
-            'timecreated < ? AND (status = ? OR status = ?)',
+            'timestamp < ? AND (status = ? OR status = ?)',
             array($cutoff_time, 'dismissed', 'reviewed'),
-            'timecreated ASC');
+            'timestamp ASC');
         
         if (empty($resolved_violations)) {
             $this->log_info('No violations found for archival');
@@ -124,7 +127,7 @@ class archive_old_data extends \core\task\scheduled_task {
                     'severity' => $violation->severity,
                     'status' => $violation->status,
                     'reviewed_by' => $violation->reviewed_by,
-                    'timecreated' => $violation->timecreated,
+                    'timestamp' => $violation->timestamp,
                     'timereviewed' => $violation->timereviewed,
                     'archived_at' => time()
                 );
@@ -216,26 +219,26 @@ class archive_old_data extends \core\task\scheduled_task {
         
         // Total monitoring activity
         $report['total_evidence'] = $DB->count_records_select('block_ai_proctor',
-            'timecreated >= ? AND timecreated <= ?', array($year_start, $year_end));
+            'timestamp >= ? AND timestamp <= ?', array($year_start, $year_end));
         
         // Courses monitored
         $report['courses_monitored'] = $DB->count_records_sql(
             "SELECT COUNT(DISTINCT courseid) FROM {block_ai_proctor} 
-             WHERE timecreated >= ? AND timecreated <= ?",
+             WHERE timestamp >= ? AND timestamp <= ?",
             array($year_start, $year_end)
         );
         
         // Users monitored
         $report['users_monitored'] = $DB->count_records_sql(
             "SELECT COUNT(DISTINCT userid) FROM {block_ai_proctor} 
-             WHERE timecreated >= ? AND timecreated <= ?",
+             WHERE timestamp >= ? AND timestamp <= ?",
             array($year_start, $year_end)
         );
         
         // Violation breakdown by severity
         $report['violations_by_severity'] = $DB->get_records_sql(
             "SELECT severity, COUNT(*) as count FROM {block_ai_proctor} 
-             WHERE timecreated >= ? AND timecreated <= ? 
+             WHERE timestamp >= ? AND timestamp <= ?
              GROUP BY severity",
             array($year_start, $year_end)
         );
@@ -244,7 +247,7 @@ class archive_old_data extends \core\task\scheduled_task {
         $retention_days = get_config('block_ai_proctor', 'evidence_retention_days') ?: 90;
         $retention_cutoff = time() - ($retention_days * 24 * 60 * 60);
         $old_records = $DB->count_records_select('block_ai_proctor',
-            'timecreated < ?', array($retention_cutoff));
+            'timestamp < ?', array($retention_cutoff));
         
         $report['retention_compliance'] = array(
             'policy_days' => $retention_days,
@@ -304,6 +307,24 @@ class archive_old_data extends \core\task\scheduled_task {
             $this->log_info('Data retention summary created');
         } catch (\Exception $e) {
             $stats['errors'][] = 'Failed to save retention summary: ' . $e->getMessage();
+        }
+    }
+
+    /**
+     * Remove completed monitoring sessions older than the archival cutoff.
+     *
+     * @param int $cutoff_time Session archival cutoff timestamp.
+     */
+    private function cleanup_old_sessions($cutoff_time) {
+        global $DB;
+
+        $deleted = $DB->delete_records_select(
+            'block_ai_proctor_sessions',
+            'status != ? AND ((endtime IS NOT NULL AND endtime > 0 AND endtime < ?) OR (endtime IS NULL AND last_activity < ?))',
+            ['active', $cutoff_time, $cutoff_time]
+        );
+        if ($deleted) {
+            $this->log_info("Archived sessions cleanup removed {$deleted} old sessions");
         }
     }
     
