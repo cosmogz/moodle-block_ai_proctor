@@ -12,8 +12,6 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once($CFG->dirroot . '/admin/tool/task/classes/scheduled_task.php');
-
 /**
  * Scheduled task for archiving old AI Proctor data
  */
