@@ -4,6 +4,7 @@ wasm/
 *.task
 *.wasm
 *.js
+!amd/**/*.js
 # Exclude commercial, cloud, and business docs
 commercial/
 ai_proctor_cloud/

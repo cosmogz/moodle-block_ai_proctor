@@ -68,7 +68,7 @@ Feature: AI Proctor Block Basic Functionality
     And I log out
     When I log in as "student1"
     And I am on "Course 1" course homepage
-    Then I should see "MediaPipe" in the page
+    Then I should see "AI Proctor System" in the page
     And I should see "camera" in the page
     And I should see "monitoring" in the page
 

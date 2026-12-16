@@ -264,7 +264,7 @@ class behat_block_ai_proctor extends behat_base {
      * @Then /^privacy compliance information should be visible$/
      */
     public function privacy_compliance_information_should_be_visible() {
-        $this->execute('behat_general::assert_page_contains_text', ['MediaPipe']);
+        $this->execute('behat_general::assert_page_contains_text', ['AI Proctor System']);
         $this->execute('behat_general::assert_page_contains_text', ['camera']);
         $this->execute('behat_general::assert_page_contains_text', ['monitoring']);
     }
