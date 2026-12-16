@@ -71,8 +71,8 @@ if (!$data || !isset($data['courseid']) || !isset($data['sesskey']) || !isset($d
     exit;
 }
 
-$courseid = clean_param($data['courseid'], PARAM_INT);
-$sesskey_sent = clean_param($data['sesskey'], PARAM_ALPHANUMEXT);
+$courseid = clean_param($data['courseid'], \core\param::INT->value);
+$sesskey_sent = clean_param($data['sesskey'], \core\param::ALPHANUMEXT->value);
 
 debug_log("Processing request for course {$courseid}, sesskey validation...");
 

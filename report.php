@@ -4,9 +4,9 @@ require_once('../../config.php');
 global $DB, $USER, $CFG, $PAGE, $OUTPUT;
 
 // 1. GET PARAMETERS
-$courseid = required_param('courseid', PARAM_INT);
-$action   = optional_param('action', '', PARAM_ALPHA);
-$target   = optional_param('target', 0, PARAM_INT);
+$courseid = required_param('courseid', \core\param::INT->value);
+$action   = optional_param('action', '', \core\param::ALPHA->value);
+$target   = optional_param('target', 0, \core\param::INT->value);
 
 // 2. SECURITY
 require_login($courseid);
