@@ -1,3 +1,42 @@
+{{!
+    @template block_ai_proctor/report
+
+    Example context (json):
+    {
+        "courseid": 2,
+        "studentcount": 1,
+        "highcount": 0,
+        "totalviolations": 1,
+        "studentsempty": false,
+        "commandcentre": "Command centre",
+        "commandcentredesc": "Monitoring overview",
+        "studentsmonitored": "Students monitored",
+        "highrisk": "High risk",
+        "totalviolationslabel": "Total violations",
+        "riskleaderboard": "Risk leaderboard",
+        "nomonitoringdata": "No monitoring data",
+        "violationslabel": "Violations",
+        "lastlabel": "Last",
+        "viewevidence": "View evidence",
+        "disqualifyconfirm": "Confirm disqualification?",
+        "disqualify": "Disqualify",
+        "rows": [
+            {
+                "risk": "risk-low",
+                "fillclass": "heat-low",
+                "pctclass": "heat-pct-0",
+                "avatar": "<img src=\"avatar.png\" alt=\"\">",
+                "fullname": "Example Student",
+                "email": "student@example.com",
+                "violations": 1,
+                "last": "12:00",
+                "userid": 3,
+                "courseid": 2,
+                "sesskey": "example"
+            }
+        ]
+    }
+}}
 <div class="block_ai_proctor-report">
     <div class="main-header">
         <h1>{{commandcentre}}</h1>
