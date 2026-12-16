@@ -75,8 +75,7 @@ class provider_test extends provider_testcase {
             return $item->get_name();
         }, $items);
         
-        $this->assertContains('mediapipe_ai', $serviceNames);
-        $this->assertContains('core_files', $serviceNames);
+        $this->assertContains('analytics.medwax.com', $serviceNames);
     }
 
     /**
@@ -152,6 +151,7 @@ class provider_test extends provider_testcase {
             'courseid' => $course->id,
             'violation_type' => 'Looking Down',
             'evidence_type' => 'image',
+            'evidence_data' => 'base64-evidence-data',
             'ai_confidence' => 85.5,
             'timestamp' => time(),
             'session_id' => 'test_session_123',
@@ -170,6 +170,7 @@ class provider_test extends provider_testcase {
             'duration' => 3600,
             'violationcount' => 2,
             'evidencecount' => 1,
+            'last_activity' => time(),
             'status' => 'completed'
         ];
         $DB->insert_record('block_ai_proctor_sessions', $sessionRecord);
@@ -189,7 +190,7 @@ class provider_test extends provider_testcase {
      * Test deleting user data
      */
     public function test_delete_data_for_user() {
-        global $DB;
+        global $CFG, $DB;
         
         $user = $this->getDataGenerator()->create_user();
         $course = $this->getDataGenerator()->create_course();
@@ -202,10 +203,31 @@ class provider_test extends provider_testcase {
             'violation_type' => 'Test Violation',
             'timestamp' => time()
         ];
+        $evidencedir = $CFG->dataroot . '/ai_proctor_evidence';
+        check_dir_exists($evidencedir, true);
+        $filepath = $evidencedir . '/privacy-test-' . $user->id . '.jpg';
+        file_put_contents($filepath, 'test evidence');
+        $record->file_path = $filepath;
         $evidenceId = $DB->insert_record('block_ai_proctor', $record);
+        $configId = $DB->insert_record('block_ai_proctor_config', (object) [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'setting_name' => 'test',
+            'setting_value' => 'test',
+            'created_at' => time()
+        ]);
+        $sessionId = $DB->insert_record('block_ai_proctor_sessions', (object) [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'session_id' => 'privacy-test-' . $user->id,
+            'starttime' => time(),
+            'last_activity' => time()
+        ]);
         
         // Verify data exists
         $this->assertTrue($DB->record_exists('block_ai_proctor', ['id' => $evidenceId]));
+        $this->assertTrue($DB->record_exists('block_ai_proctor_config', ['id' => $configId]));
+        $this->assertTrue($DB->record_exists('block_ai_proctor_sessions', ['id' => $sessionId]));
         
         // Delete user data
         $contextlist = new approved_contextlist($user, 'block_ai_proctor', [$context->id]);
@@ -213,6 +235,9 @@ class provider_test extends provider_testcase {
         
         // Verify data was deleted
         $this->assertFalse($DB->record_exists('block_ai_proctor', ['id' => $evidenceId]));
+        $this->assertFalse($DB->record_exists('block_ai_proctor_config', ['id' => $configId]));
+        $this->assertFalse($DB->record_exists('block_ai_proctor_sessions', ['id' => $sessionId]));
+        $this->assertFileDoesNotExist($filepath);
     }
 
     /**
@@ -309,6 +334,6 @@ class provider_test extends provider_testcase {
         $this->assertNotEmpty(get_string('privacy:metadata:block_ai_proctor', 'block_ai_proctor'));
         $this->assertNotEmpty(get_string('privacy:metadata:block_ai_proctor:userid', 'block_ai_proctor'));
         $this->assertNotEmpty(get_string('privacy:metadata:block_ai_proctor_sessions', 'block_ai_proctor'));
-        $this->assertNotEmpty(get_string('privacy:metadata:mediapipe_ai', 'block_ai_proctor'));
+        $this->assertNotEmpty(get_string('privacy:metadata:analytics_service', 'block_ai_proctor'));
     }
 }
