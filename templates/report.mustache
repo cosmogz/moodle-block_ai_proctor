@@ -1,0 +1,71 @@
+<div class="block_ai_proctor-report">
+    <div class="main-header">
+        <h1>{{commandcentre}}</h1>
+        <p>{{commandcentredesc}}</p>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stat-box">
+                <span class="stat-num">{{studentcount}}</span>
+                <span class="stat-label">{{studentsmonitored}}</span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-box">
+                <span class="stat-num">{{highcount}}</span>
+                <span class="stat-label">{{highrisk}}</span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-box">
+                <span class="stat-num">{{totalviolations}}</span>
+                <span class="stat-label">{{totalviolationslabel}}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-header">{{riskleaderboard}}</div>
+    {{#studentsempty}}
+        <div class="alert alert-info">{{nomonitoringdata}}</div>
+    {{/studentsempty}}
+
+    <div class="container-fluid p-0">
+        {{#rows}}
+            <div class="card risk-card {{risk}}">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 d-flex align-items-center">
+                            <div class="mr-3">{{{avatar}}}</div>
+                            <div>
+                                <h5 class="m-0 font-weight-bold">{{fullname}}</h5>
+                                <small class="text-muted">{{email}}</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex justify-content-between">
+                                <strong>{{violationslabel}}: {{violations}}</strong>
+                                <small class="text-muted">{{lastlabel}}: {{last}}</small>
+                            </div>
+                            <div class="heat-bar-bg">
+                                <div class="heat-bar-fill {{fillclass}} {{pctclass}}"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-right">
+                            <a href="report_detail.php?courseid={{courseid}}&amp;userid={{userid}}"
+                               class="btn btn-sm btn-modern btn-modern-primary mr-2">{{viewevidence}}</a>
+                            <form method="post" class="d-inline">
+                                <input type="hidden" name="action" value="ban">
+                                <input type="hidden" name="target" value="{{userid}}">
+                                <input type="hidden" name="courseid" value="{{courseid}}">
+                                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                <button type="submit" class="btn btn-sm btn-modern btn-modern-danger"
+                                        onclick="return confirm('{{disqualifyconfirm}}');">{{disqualify}}</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {{/rows}}
+    </div>
+</div>

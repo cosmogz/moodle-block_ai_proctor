@@ -62,7 +62,7 @@ class block_ai_proctor extends block_base {
     }
 
     public function get_content() {
-        global $USER, $COURSE, $CFG;
+        global $USER, $COURSE, $CFG, $PAGE;
 
         if ($this->content !== null) { return $this->content; }
         $this->content = new stdClass();
@@ -82,416 +82,166 @@ class block_ai_proctor extends block_base {
         $course_id = $COURSE->id;
         $verified_key = 'ai_proctor_auth_' . $course_id;
         $count_key = 'ai_proctor_count_' . $course_id;
+        $PAGE->requires->js_call_amd('block_ai_proctor/proctor', 'init', [[
+            'courseid' => $course_id,
+            'sesskey' => $sesskey,
+            'uploadurl' => $upload_url,
+        ]]);
+        $jsstringkeys = [
+            'systemoptimal', 'lockdownrequired', 'itcontact', 'fullscreensuggestion', 'slowcpu',
+            'closebackground', 'lowram', 'closeapps', 'restartlockdown', 'webglunsupported',
+            'hardwareacceleration', 'softwaregpu', 'enablehardware', 'highlatency',
+            'stableinternet', 'networkissues', 'networkpermissions', 'lowstorage', 'clearcache',
+            'outdatedseb', 'updateseb', 'securelockdown', 'secureminorissues', 'securitywarning',
+            'performanceneeded', 'systemcheckfailed', 'properlockdown', 'scanheading',
+            'scandescription', 'scanrequirements', 'scanstep', 'scanfacevisible',
+            'scanshowenvironment', 'scannomaterials', 'scanprogress', 'secondsremaining',
+            'banreasondefault', 'examaccessdenied', 'banexplanation', 'bandetails',
+            'reasonlabel', 'timelabel', 'permanent', 'nextsteps', 'contactinstructor',
+            'reportacademic', 'provideissues', 'requestalternative', 'banlogged',
+            'securitywarningtitle', 'performancewarningtitle', 'browserlabel', 'versionlabel',
+            'securityfeatures', 'secureenvironment', 'detectedissues', 'recommendations',
+            'criticalinstall', 'sebdownload', 'responduslicense', 'contactitsupport',
+            'warningsecurity', 'warningperformance', 'unsafecontinue', 'continueanyway',
+            'optimizefirst', 'cancelexam', 'securitypolicywarning',
+            'continuingperformancewarning', 'analyzingsystem', 'checkingdevice',
+            'checkcancelled', 'checkingbrowser', 'checkcompatibility', 'cameranotsupported',
+            'browsercompatible', 'allowcamera', 'cameraaccessgranted', 'camerastarting',
+            'cameratimeout', 'cameralive', 'downloadaimodel', 'downloadingai',
+            'aimodeldownloaded', 'loadingframework', 'frameworkready', 'initializingfaceai',
+            'faceready', 'scanrequiredturn', 'scanyourenvironment', 'environmentverified',
+            'systemactive', 'monitoringactive', 'browsersnotsupported', 'cameradenied',
+            'nocameradetected', 'camerainuse', 'videoplaybackfailed', 'initializationfailed',
+            'facefound', 'positioncamera', 'positionresume', 'monitoringreduced',
+            'finalwarning', 'violationdetected', 'strikesremaining', 'strictmode',
+            'issueheadleft', 'issueheadright', 'issuelookingdown', 'issuetalking',
+            'issuenoface', 'fixheadleft', 'fixheadright', 'fixlookingdown', 'fixtalking',
+            'fixnoface', 'evidencecaptured', 'videorecorded', 'recordingvideo',
+            'examhidden', 'facelost', 'positionadjustmentrequired', 'howtofix', 'warningtimer',
+            'aiproctorsystem', 'initializingsecure', 'checkingrequirements', 'checkingcamera',
+            'requestingcamera', 'loadingaimodel', 'initializingfacedetection',
+            'environmentscanrequired', 'secureconnection', 'aiproctoractive', 'status',
+            'risklevel', 'eyetracking', 'headposition', 'activitylog', 'normal',
+            'guideleft1', 'guideleft2', 'guideleft3', 'guideleft4',
+            'guideright1', 'guideright2', 'guideright3', 'guideright4',
+            'guidedown1', 'guidedown2', 'guidedown3', 'guidedown4',
+            'guidetalking1', 'guidetalking2', 'guidetalking3', 'guidetalking4',
+            'guidenoface1', 'guidenoface2', 'guidenoface3', 'guidenoface4',
+            'incompatiblebrowser', 'camerapermissionhelp', 'cameranotfoundhelp',
+            'camerausedhelp', 'videoplayhelp', 'initializationgeneric', 'refreshretry',
+            'browserunknown', 'browserseb', 'browserrespondus', 'browserexamsoft',
+            'browserproctorio', 'browserpearson', 'browserkiosk', 'featurekiosk',
+            'featureapplicationblocking', 'featurenetworkfiltering', 'featurescreenrecording',
+            'featureapplicationlock', 'featurenetworkcontrol', 'featuresecureassessment',
+            'featureapplicationcontrol', 'featureoffline', 'featureextensionsecurity',
+            'featurescreenmonitoring', 'featurebrowserlock', 'featuresecuretesting',
+            'featureapplicationblock', 'featuresystemlock', 'featurefullscreen',
+            'featurelimitednavigation', 'featuredevtools', 'featureprintdisabled',
+            'featureclipboard', 'featureenhancedsecurity', 'strikelabel',
+            'bannedreason', 'studentbanned', 'recordingvideoaudio', 'recordingvideoonly',
+            'sessionidlabel', 'permanentlybanned', 'violationnoface', 'violationtalking',
+            'violationleft', 'violationright', 'violationdown', 'scanincomplete',
+        ];
+        $jsstrings = array_combine($jsstringkeys, array_map(function($key) {
+            return get_string($key, 'block_ai_proctor');
+        }, $jsstringkeys));
 
         ob_start();
 ?>
 
 <!-- Modern Status Header -->
-<div id="proctor-status-bar" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 12px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);">
-    <div style="display: flex; justify-content: space-between; align-items: center; color: white;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-            <div id="status-pulse" style="width: 8px; height: 8px; background: #4ade80; border-radius: 50%; animation: pulse 2s infinite;"></div>
-            <span id="header-status" style="font-weight: 600; font-size: 13px;">Active</span>
+<div class="block_ai_proctor">
+<div class="block_ai_proctor" id="proctor-status-bar">
+    <div class="block_ai_proctor-inline-1">
+        <div class="block_ai_proctor-inline-2">
+            <div id="status-pulse" class="block_ai_proctor-inline-3"></div>
+            <span id="header-status" class="block_ai_proctor-inline-4"><?php echo get_string('active', 'block_ai_proctor'); ?></span>
         </div>
-        <div style="background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 20px; backdrop-filter: blur(10px);">
-            <span style="font-size: 11px; opacity: 0.9;">Strikes:</span>
-            <span id="header-strikes" style="font-weight: 700; font-size: 14px; margin-left: 4px;">0</span><span style="opacity: 0.7;">/5</span>
+        <div class="block_ai_proctor-inline-5">
+            <span class="block_ai_proctor-inline-6"><?php echo get_string('strikes', 'block_ai_proctor'); ?>:</span>
+            <span id="header-strikes" class="block_ai_proctor-inline-7">0</span><span class="block_ai_proctor-inline-8">/5</span>
         </div>
     </div>
 </div>
 
 <?php if ($is_teacher): ?>
-    <div style="text-align:center;">
+    <div class="block_ai_proctor-inline-9">
         <form action="<?php echo $report_url; ?>" method="get" target="_blank">
             <input type="hidden" name="courseid" value="<?php echo $course_id; ?>">
-            <button type="submit" class="btn" style="width:100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(102, 126, 234, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(102, 126, 234, 0.3)';">Command Center</button>
+            <button type="submit" class="btn block_ai_proctor-inline-10"><?php echo get_string('commandcentershort', 'block_ai_proctor'); ?></button>
         </form>
     </div>
 <?php else: ?>
 
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    
-    @keyframes pulse {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.5; transform: scale(1.2); }
-    }
-    
-    @keyframes slideInUp {
-        from { transform: translateY(20px); opacity: 0; }
-        to { transform: translateY(0); opacity: 1; }
-    }
-    
-    @keyframes shimmer {
-        0% { background-position: -1000px 0; }
-        100% { background-position: 1000px 0; }
-    }
 
-    #click-blocker {
-        position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-        background: rgba(15, 23, 42, 0.98);
-        backdrop-filter: blur(20px);
-        z-index: 99990; display: none; cursor: not-allowed;
-        animation: fadeIn 0.3s ease;
-    }
-    
-    @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-    }
-    
-    #click-blocker-msg {
-        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        color: white; padding: 40px 50px; 
-        font-weight: 700; font-size: 28px; text-align: center;
-        border-radius: 20px; 
-        box-shadow: 0 25px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.1);
-        font-family: 'Inter', sans-serif;
-        animation: slideInUp 0.4s ease;
-    }
-    
-    #click-blocker-msg span {
-        display: block;
-        font-size: 16px; 
-        font-weight: 400; 
-        margin-top: 12px;
-        opacity: 0.95;
-    }
-
-    #ai-hud { 
-        position: fixed; top: 20px; right: 20px; width: 320px; 
-        background: rgba(15, 23, 42, 0.95);
-        backdrop-filter: blur(20px);
-        color: white; border-radius: 16px; 
-        z-index: 99999; padding: 0; 
-        border: 1px solid rgba(255,255,255,0.1); 
-        font-family: 'Inter', sans-serif;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-        animation: slideInUp 0.5s ease;
-        overflow: hidden;
-    }
-    
-    #hud-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 16px;
-        text-align: center;
-        font-weight: 700;
-        font-size: 14px;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-        border-bottom: 1px solid rgba(255,255,255,0.1);
-    }
-    
-    #hud-content {
-        padding: 16px;
-    }
-    
-    .status-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-        margin-bottom: 16px;
-    }
-    
-    .status-card {
-        background: rgba(255,255,255,0.05);
-        padding: 12px;
-        border-radius: 10px;
-        border: 1px solid rgba(255,255,255,0.1);
-    }
-    
-    .status-label {
-        font-size: 10px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        opacity: 0.6;
-        margin-bottom: 4px;
-    }
-    
-    .status-value {
-        font-size: 20px;
-        font-weight: 700;
-        color: #4ade80;
-    }
-    
-    #heat-bar-container {
-        background: rgba(255,255,255,0.1);
-        height: 8px;
-        border-radius: 10px;
-        overflow: hidden;
-        margin: 16px 0;
-        position: relative;
-    }
-    
-    #heat-bar { 
-        height: 100%; 
-        width: 0%; 
-        background: linear-gradient(90deg, #4ade80, #22c55e);
-        transition: width 0.3s ease, background 0.3s ease;
-        border-radius: 10px;
-        position: relative;
-    }
-    
-    #heat-bar.warning {
-        background: linear-gradient(90deg, #fbbf24, #f59e0b);
-    }
-    
-    #heat-bar.danger {
-        background: linear-gradient(90deg, #ef4444, #dc2626);
-    }
-    
-    .metrics-section {
-        background: rgba(255,255,255,0.03);
-        padding: 12px;
-        border-radius: 10px;
-        margin-bottom: 12px;
-    }
-    
-    .metric-row {
-        display: flex;
-        justify-content: space-between;
-        padding: 6px 0;
-        font-size: 11px;
-    }
-    
-    .metric-label {
-        opacity: 0.7;
-    }
-    
-    .metric-value {
-        font-weight: 600;
-        font-family: 'Courier New', monospace;
-        color: #a78bfa;
-    }
-    
-    #violation-log {
-        height: 80px; 
-        overflow-y: auto; 
-        background: rgba(0,0,0,0.3);
-        margin-top: 12px; 
-        padding: 8px; 
-        border-radius: 8px; 
-        list-style: none;
-        border: 1px solid rgba(255,255,255,0.05);
-    }
-    
-    #violation-log::-webkit-scrollbar {
-        width: 4px;
-    }
-    
-    #violation-log::-webkit-scrollbar-track {
-        background: rgba(255,255,255,0.05);
-        border-radius: 4px;
-    }
-    
-    #violation-log::-webkit-scrollbar-thumb {
-        background: rgba(255,255,255,0.2);
-        border-radius: 4px;
-    }
-    
-    #violation-log li { 
-        padding: 6px 8px;
-        margin-bottom: 4px;
-        background: rgba(239, 68, 68, 0.1);
-        border-left: 3px solid #ef4444;
-        border-radius: 4px;
-        font-size: 10px;
-        animation: slideInUp 0.3s ease;
-    }
-    
-    .log-time {
-        color: #a78bfa;
-        font-weight: 600;
-        margin-right: 8px;
-    }
-    
-    .log-msg {
-        color: #fca5a5;
-    }
-    
-    #mini-video-container {
-        height: 140px;
-        background: #000;
-        border-radius: 8px;
-        overflow: hidden;
-        border: 2px solid rgba(255,255,255,0.1);
-        position: relative;
-    }
-    
-    #mini-video-container::after {
-        content: 'LIVE';
-        position: absolute;
-        top: 8px;
-        left: 8px;
-        background: #ef4444;
-        color: white;
-        padding: 2px 8px;
-        border-radius: 4px;
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        z-index: 3;
-    }
-
-
-
-    #ai-shield { 
-        position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; 
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-        z-index: 999999; display: flex; flex-direction: column; 
-        align-items: center; justify-content: center; 
-        font-family: 'Inter', sans-serif;
-    }
-    
-    #shield-icon {
-        width: 80px;
-        height: 80px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 40px;
-        margin-bottom: 24px;
-        box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
-        animation: pulse 2s infinite;
-    }
-    
-    #shield-title {
-        font-size: 32px;
-        font-weight: 700;
-        color: white;
-        margin-bottom: 8px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-    }
-    
-    #shield-status {
-        color: #94a3b8;
-        font-size: 16px;
-        margin-bottom: 32px;
-        font-weight: 500;
-    }
-    
-    .big-camera { 
-        width: 480px; 
-        height: 360px; 
-        margin: 0 auto; 
-        background: #000; 
-        border-radius: 16px; 
-        border: 3px solid rgba(255,255,255,0.1); 
-        overflow: hidden;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-        position: relative;
-    }
-    
-    .big-camera::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        border-radius: 16px;
-        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-        pointer-events: none;
-    }
-    
-    video { 
-        width: 100%; 
-        height: 100%; 
-        object-fit: cover; 
-        transform: scaleX(-1); 
-    }
-    
-    .shield-footer {
-        margin-top: 24px;
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        color: #64748b;
-        font-size: 12px;
-    }
-    
-    .shield-footer-dot {
-        width: 6px;
-        height: 6px;
-        background: #4ade80;
-        border-radius: 50%;
-        animation: pulse 2s infinite;
-    }
-</style>
 
 <div id="click-blocker">
-    <div id="click-blocker-msg">⚠️ EXAM HIDDEN<br><span style="font-size:16px; font-weight:normal;">Face Lost. Return to continue.</span></div>
+    <div id="click-blocker-msg">⚠️ <?php echo get_string('examhidden', 'block_ai_proctor'); ?><br><span class="block_ai_proctor-inline-11"><?php echo get_string('facelost', 'block_ai_proctor'); ?></span></div>
 </div>
 
 <!-- Intelligent Warning Overlay -->
-<div id="warning-overlay" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.97); backdrop-filter:blur(25px); z-index:99995; font-family:'Inter',sans-serif;">
-    <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; max-width:600px; width:90%;">
-        <div style="width:100px; height:100px; background:linear-gradient(135deg, #fbbf24, #f59e0b); border-radius:50%; margin:0 auto 24px; display:flex; align-items:center; justify-content:center; font-size:50px; box-shadow:0 20px 60px rgba(251,191,36,0.4); animation:pulse 2s infinite;">⚠️</div>
+<div id="warning-overlay" class="block_ai_proctor-inline-12">
+    <div class="block_ai_proctor-inline-13">
+        <div class="block_ai_proctor-inline-14">⚠️</div>
         
-        <h2 style="color:white; font-size:28px; font-weight:700; margin-bottom:16px;">Position Adjustment Required</h2>
+        <h2 class="block_ai_proctor-inline-15"><?php echo get_string('positionadjustmentrequired', 'block_ai_proctor'); ?></h2>
         
-        <div id="warning-message" style="color:#cbd5e1; font-size:18px; margin-bottom:32px; line-height:1.6;"></div>
+        <div id="warning-message" class="block_ai_proctor-inline-16"></div>
         
-        <div id="warning-instructions" style="background:rgba(255,255,255,0.05); padding:24px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); margin-bottom:24px; text-align:left;">
-            <div style="color:#fbbf24; font-weight:600; font-size:14px; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:16px;">📋 How to Fix:</div>
-            <ul id="instruction-list" style="color:#94a3b8; font-size:15px; line-height:2; list-style:none; padding:0;">
+        <div id="warning-instructions" class="block_ai_proctor-inline-17">
+            <div class="block_ai_proctor-inline-18">📋 <?php echo get_string('howtofix', 'block_ai_proctor'); ?></div>
+            <ul id="instruction-list" class="block_ai_proctor-inline-19">
             </ul>
         </div>
         
-        <div style="display:flex; align-items:center; justify-content:center; gap:12px; color:#64748b; font-size:14px;">
-            <div style="width:8px; height:8px; background:#fbbf24; border-radius:50%; animation:pulse 2s infinite;"></div>
-            <span id="warning-timer">You have 8 seconds to adjust your position</span>
+        <div class="block_ai_proctor-inline-20">
+            <div class="block_ai_proctor-inline-21"></div>
+            <span id="warning-timer"><?php echo get_string('warningtimer', 'block_ai_proctor'); ?></span>
         </div>
         
-        <div id="warning-countdown" style="margin-top:20px; font-size:48px; font-weight:700; color:#fbbf24;">8</div>
+        <div id="warning-countdown" class="block_ai_proctor-inline-22">8</div>
     </div>
 </div>
 
 <div id="ai-shield">
     <div id="shield-icon">🛡️</div>
-    <div id="shield-title">AI Proctor System</div>
-    <div id="shield-status">Initializing secure monitoring...</div>
+    <div id="shield-title"><?php echo get_string('aiproctorsystem', 'block_ai_proctor'); ?></div>
+    <div id="shield-status"><?php echo get_string('initializingsecure', 'block_ai_proctor'); ?></div>
     
     <!-- Progress Bar -->
-    <div style="width: 480px; background: rgba(255,255,255,0.1); height: 8px; border-radius: 10px; margin: 16px 0; overflow: hidden;">
-        <div id="init-progress" style="width: 0%; height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); transition: width 0.5s ease;"></div>
+    <div class="block_ai_proctor-inline-23">
+        <div id="init-progress" class="block_ai_proctor-inline-24"></div>
     </div>
     
     <!-- Step Indicators -->
-    <div id="init-steps" style="width: 480px; text-align: left; font-size: 13px; color: #94a3b8; margin-bottom: 20px;">
-        <div style="display: flex; align-items: center; padding: 6px 0;">
-            <span id="step1-icon" style="margin-right: 8px;">⏳</span>
-            <span id="step1-text">Checking system requirements...</span>
+    <div id="init-steps" class="block_ai_proctor-inline-25">
+        <div class="block_ai_proctor-inline-26">
+            <span id="step1-icon" class="block_ai_proctor-inline-27">⏳</span>
+            <span id="step1-text"><?php echo get_string('checkingrequirements', 'block_ai_proctor'); ?></span>
         </div>
-        <div style="display: flex; align-items: center; padding: 6px 0;">
-            <span id="step2-icon" style="margin-right: 8px;">⏳</span>
-            <span id="step2-text">Checking camera support...</span>
+        <div class="block_ai_proctor-inline-28">
+            <span id="step2-icon" class="block_ai_proctor-inline-29">⏳</span>
+            <span id="step2-text"><?php echo get_string('checkingcamera', 'block_ai_proctor'); ?></span>
         </div>
-        <div style="display: flex; align-items: center; padding: 6px 0;">
-            <span id="step3-icon" style="margin-right: 8px;">⏳</span>
-            <span id="step3-text">Requesting camera access...</span>
+        <div class="block_ai_proctor-inline-30">
+            <span id="step3-icon" class="block_ai_proctor-inline-31">⏳</span>
+            <span id="step3-text"><?php echo get_string('requestingcamera', 'block_ai_proctor'); ?></span>
         </div>
-        <div style="display: flex; align-items: center; padding: 6px 0;">
-            <span id="step4-icon" style="margin-right: 8px;">⏳</span>
-            <span id="step4-text">Loading AI model...</span>
+        <div class="block_ai_proctor-inline-32">
+            <span id="step4-icon" class="block_ai_proctor-inline-33">⏳</span>
+            <span id="step4-text"><?php echo get_string('loadingaimodel', 'block_ai_proctor'); ?></span>
         </div>
-        <div style="display: flex; align-items: center; padding: 6px 0;">
-            <span id="step5-icon" style="margin-right: 8px;">⏳</span>
-            <span id="step5-text">Loading AI model...</span>
+        <div class="block_ai_proctor-inline-34">
+            <span id="step5-icon" class="block_ai_proctor-inline-35">⏳</span>
+            <span id="step5-text"><?php echo get_string('loadingaimodel', 'block_ai_proctor'); ?></span>
         </div>
-        <div style="display: flex; align-items: center; padding: 6px 0;">
-            <span id="step6-icon" style="margin-right: 8px;">⏳</span>
-            <span id="step6-text">Initializing face detection...</span>
+        <div class="block_ai_proctor-inline-36">
+            <span id="step6-icon" class="block_ai_proctor-inline-37">⏳</span>
+            <span id="step6-text"><?php echo get_string('initializingfacedetection', 'block_ai_proctor'); ?></span>
         </div>
-        <div style="display: flex; align-items: center; padding: 6px 0;">
-            <span id="step7-icon" style="margin-right: 8px;">⏳</span>
-            <span id="step7-text">Environment scan required...</span>
+        <div class="block_ai_proctor-inline-38">
+            <span id="step7-icon" class="block_ai_proctor-inline-39">⏳</span>
+            <span id="step7-text"><?php echo get_string('environmentscanrequired', 'block_ai_proctor'); ?></span>
         </div>
     </div>
     
@@ -501,26 +251,27 @@ class block_ai_proctor extends block_base {
     
     <div class="shield-footer">
         <div class="shield-footer-dot"></div>
-        <span id="shield-footer-text">Secure Connection Established</span>
+        <span id="shield-footer-text"><?php echo get_string('secureconnection', 'block_ai_proctor'); ?></span>
     </div>
 </div>
 
-<div id="ai-hud" style="display:none;">
-    <div id="hud-header">🛡️ AI PROCTOR ACTIVE</div>
+<div id="ai-hud" class="block_ai_proctor-inline-40">
+    <div id="hud-header">🛡️ <?php echo get_string('aiproctoractive', 'block_ai_proctor'); ?></div>
     
     <div id="hud-content">
         <div class="status-grid">
             <div class="status-card">
-                <div class="status-label">Status</div>
-                <div class="status-value" id="debug-mode">NORMAL</div>
+                <div class="status-label"><?php echo get_string('status', 'block_ai_proctor'); ?></div>
+                <div class="status-value" id="debug-mode"><?php echo get_string('normal', 'block_ai_proctor'); ?></div>
             </div>
             <div class="status-card">
-                <div class="status-label">Risk Level</div>
+                <div class="status-label"><?php echo get_string('risklevel', 'block_ai_proctor'); ?></div>
                 <div class="status-value" id="debug-suspicion">0%</div>
             </div>
         </div>
         
         <div id="mini-video-container">
+                    <span class="block_ai_proctor-live-label"><?php echo get_string('live', 'block_ai_proctor'); ?></span>
         </div>
         
         <div id="heat-bar-container">
@@ -529,20 +280,20 @@ class block_ai_proctor extends block_base {
         
         <div class="metrics-section">
             <div class="metric-row">
-                <span class="metric-label">Eye Tracking</span>
+                <span class="metric-label"><?php echo get_string('eyetracking', 'block_ai_proctor'); ?></span>
                 <span class="metric-value" id="val-eye">0.00</span>
             </div>
             <div class="metric-row">
-                <span class="metric-label">Head Position</span>
+                <span class="metric-label"><?php echo get_string('headposition', 'block_ai_proctor'); ?></span>
                 <span class="metric-value" id="val-pitch">0.00</span>
             </div>
         </div>
         
-        <div style="font-size: 10px; opacity: 0.5; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Activity Log</div>
+        <div class="block_ai_proctor-inline-41"><?php echo get_string('activitylog', 'block_ai_proctor'); ?></div>
         <ul id="violation-log"></ul>
         
-        <div style="text-align:center; color:#64748b; font-size:9px; margin-top:12px; opacity: 0.7;">Optimized • 10 FPS • Encrypted</div>
-        <div style="text-align:center; color:#64748b; font-size:8px; margin-top:8px; opacity: 0.5; border-top: 1px solid rgba(255,255,255,0.05); padding-top:8px;">Powered by Medwax Corporation Africa Ltd.</div>
+        <div class="block_ai_proctor-inline-42"><?php echo get_string('optimizedfps', 'block_ai_proctor'); ?></div>
+        <div class="block_ai_proctor-inline-43"><?php echo get_string('poweredby', 'block_ai_proctor'); ?></div>
     </div>
 </div>
 
@@ -562,8 +313,10 @@ class block_ai_proctor extends block_base {
         institution_code: "<?php echo get_config('block_ai_proctor', 'institution_code'); ?>",
         analytics_enabled: <?php echo get_config('block_ai_proctor', 'analytics_enabled') ? 'true' : 'false'; ?>,
         session_id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
-        license_server: "https://analytics.medwax.com/api/v1/"
+        license_server: "https://analytics.medwax.com/api/v1/",
+        strings: <?php echo json_encode($jsstrings, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>
     };
+    const STRINGS = CONFIG.strings;
 
     // Commercial Usage Tracking
     class AIProctorAnalytics {
@@ -802,7 +555,7 @@ class block_ai_proctor extends block_base {
             hasWarnings: false,
             issues: [],
             recommendations: [],
-            summary: "System optimal",
+            summary: STRINGS.systemoptimal,
             scores: {},
             isSecure: false
         };
@@ -814,20 +567,18 @@ class block_ai_proctor extends block_base {
             
             if (!lockdownStatus.isDetected) {
                 results.hasWarnings = true;
-                results.issues.push("🚨 SECURITY RISK: Not running in a lockdown browser");
-                results.recommendations.push("Install and use Safe Exam Browser (SEB) or equivalent lockdown browser");
-                results.recommendations.push("Contact your institution's IT department for lockdown browser setup");
+                results.issues.push(STRINGS.lockdownrequired);
+                results.recommendations.push(STRINGS.itcontact);
             } else {
                 results.isSecure = true;
-                results.summary = `Secure environment: ${lockdownStatus.type}`;
+                results.summary = `${STRINGS.secureenvironment}: ${lockdownStatus.type}`;
             }
 
             // 2. KIOSK MODE VERIFICATION
             if (!document.fullscreenElement && !window.navigator.standalone) {
                 if (!lockdownStatus.isDetected) {
                     results.hasWarnings = true;
-                    results.issues.push("Browser not in full-screen kiosk mode");
-                    results.recommendations.push("Enable full-screen mode (F11) for secure exam environment");
+                    results.issues.push(STRINGS.fullscreensuggestion);
                 }
             }
 
@@ -846,8 +597,8 @@ class block_ai_proctor extends block_base {
             
             if (cpuScore < 30) { // Reduced threshold for lockdown browsers
                 results.hasWarnings = true;
-                results.issues.push("Slow CPU detected - may cause frame drops in lockdown environment");
-                results.recommendations.push("Close unnecessary background processes before starting exam");
+                results.issues.push(STRINGS.slowcpu);
+                results.recommendations.push(STRINGS.closebackground);
             }
 
             // 4. MEMORY CHECK (Lockdown browsers need more RAM)
@@ -858,9 +609,9 @@ class block_ai_proctor extends block_base {
                 const minRAM = lockdownStatus.isDetected ? 6 : 4; // Higher requirement for lockdown browsers
                 if (ramGB < minRAM) {
                     results.hasWarnings = true;
-                    results.issues.push(`Low RAM (${ramGB}GB) - minimum ${minRAM}GB recommended for secure exam environment`);
-                    results.recommendations.push("Close all other applications before starting the exam");
-                    results.recommendations.push("Restart the lockdown browser if performance is poor");
+                    results.issues.push(STRINGS.lowram.replace('{$a->ram}', ramGB).replace('{$a->minimum}', minRAM));
+                    results.recommendations.push(STRINGS.closeapps);
+                    results.recommendations.push(STRINGS.restartlockdown);
                 }
             }
 
@@ -870,16 +621,16 @@ class block_ai_proctor extends block_base {
             
             if (!gl) {
                 results.hasWarnings = true;
-                results.issues.push("WebGL not supported - AI processing will be slower");
-                results.recommendations.push("Ensure lockdown browser supports hardware acceleration");
+                results.issues.push(STRINGS.webglunsupported);
+                results.recommendations.push(STRINGS.hardwareacceleration);
             } else {
                 const renderer = gl.getParameter(gl.RENDERER);
                 results.scores.gpu = renderer;
                 
                 if (renderer.includes('Software') || renderer.includes('Microsoft')) {
                     results.hasWarnings = true;
-                    results.issues.push("Software GPU rendering - poor performance in secure environment");
-                    results.recommendations.push("Enable hardware acceleration in lockdown browser settings");
+                    results.issues.push(STRINGS.softwaregpu);
+                    results.recommendations.push(STRINGS.enablehardware);
                 }
             }
 
@@ -892,13 +643,13 @@ class block_ai_proctor extends block_base {
                 
                 if (netLatency > 150) { // Higher tolerance for lockdown browsers
                     results.hasWarnings = true;
-                    results.issues.push("High network latency - may affect AI model loading");
-                    results.recommendations.push("Ensure stable internet connection for lockdown browser");
+                    results.issues.push(STRINGS.highlatency);
+                    results.recommendations.push(STRINGS.stableinternet);
                 }
             } catch (e) {
                 results.hasWarnings = true;
-                results.issues.push("Network connectivity issues in secure environment");
-                results.recommendations.push("Check lockdown browser network permissions");
+                results.issues.push(STRINGS.networkissues);
+                results.recommendations.push(STRINGS.networkpermissions);
             }
 
             // 7. STORAGE SPACE CHECK (lockdown browsers cache more data)
@@ -910,8 +661,8 @@ class block_ai_proctor extends block_base {
                 const minStorage = lockdownStatus.isDetected ? 2 : 1; // Higher requirement
                 if (freeSpaceGB < minStorage) {
                     results.hasWarnings = true;
-                    results.issues.push(`Low storage (${freeSpaceGB.toFixed(1)}GB) - lockdown browsers need more cache space`);
-                    results.recommendations.push("Clear lockdown browser cache and temporary files");
+                    results.issues.push(STRINGS.lowstorage.replace('{$a}', freeSpaceGB.toFixed(1)));
+                    results.recommendations.push(STRINGS.clearcache);
                 }
             }
 
@@ -919,25 +670,25 @@ class block_ai_proctor extends block_base {
             const userAgent = navigator.userAgent.toLowerCase();
             if (lockdownStatus.isDetected) {
                 // Check SEB version compatibility
-                if (lockdownStatus.type.includes('SEB') && lockdownStatus.version) {
+                if (lockdownStatus.code === 'seb' && lockdownStatus.version) {
                     const version = parseFloat(lockdownStatus.version);
                     if (version < 3.0) {
                         results.hasWarnings = true;
-                        results.issues.push(`Outdated Safe Exam Browser v${lockdownStatus.version}`);
-                        results.recommendations.push("Update to Safe Exam Browser 3.0+ for optimal compatibility");
+                        results.issues.push(STRINGS.outdatedseb.replace('{$a}', lockdownStatus.version));
+                        results.recommendations.push(STRINGS.updateseb);
                     }
                 }
             }
 
             // GENERATE SUMMARY
             if (!results.hasWarnings && results.isSecure) {
-                results.summary = "Secure lockdown environment - optimal for exams";
+                results.summary = STRINGS.securelockdown;
             } else if (results.isSecure && results.issues.length <= 2) {
-                results.summary = "Secure environment with minor performance issues";
+                results.summary = STRINGS.secureminorissues;
             } else if (!results.isSecure) {
-                results.summary = "⚠️ SECURITY WARNING: Insecure environment detected";
+                results.summary = STRINGS.securitywarning;
             } else {
-                results.summary = "Performance optimization needed for secure exams";
+                results.summary = STRINGS.performanceneeded;
             }
 
             return results;
@@ -945,9 +696,9 @@ class block_ai_proctor extends block_base {
         } catch (error) {
             return {
                 hasWarnings: true,
-                issues: ["System analysis failed - proceed with caution"],
-                recommendations: ["Ensure you're using a proper lockdown browser"],
-                summary: "System check incomplete",
+                issues: [STRINGS.systemcheckfailed],
+                recommendations: [STRINGS.properlockdown],
+                summary: STRINGS.systemcheckfailed,
                 scores: {},
                 isSecure: false
             };
@@ -966,46 +717,38 @@ class block_ai_proctor extends block_base {
             // Show scan overlay
             const scanOverlay = document.createElement('div');
             scanOverlay.id = 'environment-scan-overlay';
-            scanOverlay.style.cssText = `
-                position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-                background: rgba(15,23,42,0.95); backdrop-filter: blur(20px);
-                z-index: 999998; font-family: 'Inter', sans-serif;
-                display: flex; align-items: center; justify-content: center;
-            `;
+            scanOverlay.className = 'block_ai_proctor-environment-overlay';
             
             scanOverlay.innerHTML = `
-                <div style="text-align: center; color: white; max-width: 600px; padding: 40px;">
-                    <div style="width: 120px; height: 120px; background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-                         border-radius: 50%; margin: 0 auto 32px; display: flex; align-items: center;
-                         justify-content: center; font-size: 60px; animation: pulse 2s infinite;">🔍</div>
+                <div class="block_ai_proctor-inline-44">
+                    <div class="block_ai_proctor-inline-45">🔍</div>
                     
-                    <h2 style="font-size: 28px; font-weight: 700; margin-bottom: 16px;">Environment Scan Required</h2>
+                    <h2 class="block_ai_proctor-inline-46">${STRINGS.scanheading}</h2>
                     
-                    <p style="color: #cbd5e1; font-size: 18px; margin-bottom: 32px; line-height: 1.6;">
-                        Turn slowly clockwise 360° to show your exam environment is secure
+                    <p class="block_ai_proctor-inline-47">
+                        ${STRINGS.scandescription}
                     </p>
                     
-                    <div style="background: rgba(59,130,246,0.1); padding: 24px; border-radius: 12px; margin-bottom: 24px;">
-                        <div style="color: #3b82f6; font-weight: 600; margin-bottom: 12px;">📋 Requirements:</div>
-                        <ul style="text-align: left; color: #94a3b8; font-size: 15px; line-height: 1.8;">
-                            <li>Turn slowly - complete 360° in 15 seconds</li>
-                            <li>Keep your face visible at all times</li>
-                            <li>Show desk area, walls, and behind you</li>
-                            <li>No unauthorized materials or people visible</li>
+                    <div class="block_ai_proctor-inline-48">
+                        <div class="block_ai_proctor-inline-49">📋 ${STRINGS.scanrequirements}</div>
+                        <ul class="block_ai_proctor-inline-50">
+                            <li>${STRINGS.scanstep}</li>
+                            <li>${STRINGS.scanfacevisible}</li>
+                            <li>${STRINGS.scanshowenvironment}</li>
+                            <li>${STRINGS.scannomaterials}</li>
                         </ul>
                     </div>
                     
-                    <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; margin-bottom: 24px;">
-                        <div style="color: #cbd5e1; font-size: 14px; margin-bottom: 8px;">Scan Progress:</div>
-                        <div style="background: rgba(255,255,255,0.1); height: 12px; border-radius: 10px; overflow: hidden;">
-                            <div id="scan-progress-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #1d4ed8);
-                                 transition: width 0.3s ease; border-radius: 10px;"></div>
+                    <div class="block_ai_proctor-inline-51">
+                        <div class="block_ai_proctor-inline-52">${STRINGS.scanprogress}</div>
+                        <div class="block_ai_proctor-inline-53">
+                            <div id="scan-progress-bar" class="block_ai_proctor-inline-54"></div>
                         </div>
-                        <div style="color: #3b82f6; font-size: 24px; font-weight: 700; margin-top: 12px;" id="scan-percentage">0%</div>
+                        <div class="block_ai_proctor-inline-55" id="scan-percentage">0%</div>
                     </div>
                     
-                    <div style="color: #64748b; font-size: 13px; opacity: 0.8;">
-                        ⏱️ <span id="scan-timer">15</span> seconds remaining
+                    <div class="block_ai_proctor-inline-56">
+                        ⏱️ <span id="scan-timer">15</span> ${STRINGS.secondsremaining}
                     </div>
                 </div>
             `;
@@ -1067,49 +810,41 @@ class block_ai_proctor extends block_base {
     
     function showPermanentBan() {
         const banOverlay = document.createElement('div');
-        banOverlay.style.cssText = `
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            background: linear-gradient(135deg, #7f1d1d 0%, #450a0a 100%);
-            z-index: 999999; font-family: 'Inter', sans-serif;
-            display: flex; align-items: center; justify-content: center;
-        `;
+        banOverlay.className = 'block_ai_proctor-ban-overlay';
         
-        const banReason = sessionStorage.getItem(BAN_KEY + '_reason') || 'Multiple security violations';
+        const banReason = sessionStorage.getItem(BAN_KEY + '_reason') || STRINGS.banreasondefault;
         const banTime = sessionStorage.getItem(BAN_KEY + '_time') || new Date().toLocaleString();
         
         banOverlay.innerHTML = `
-            <div style="text-align: center; color: white; max-width: 500px; padding: 40px;">
-                <div style="width: 120px; height: 120px; background: linear-gradient(135deg, #dc2626, #991b1b);
-                     border-radius: 50%; margin: 0 auto 32px; display: flex; align-items: center;
-                     justify-content: center; font-size: 60px; animation: pulse 2s infinite;">🚫</div>
+            <div class="block_ai_proctor-inline-57">
+                <div class="block_ai_proctor-inline-58">🚫</div>
                 
-                <h1 style="font-size: 32px; font-weight: 700; margin-bottom: 16px; color: #fca5a5;">EXAM ACCESS DENIED</h1>
+                <h1 class="block_ai_proctor-inline-59">${STRINGS.examaccessdenied}</h1>
                 
-                <p style="color: #fecaca; font-size: 18px; margin-bottom: 24px; line-height: 1.6;">
-                    You have been permanently banned from this exam due to security violations.
+                <p class="block_ai_proctor-inline-60">
+                    ${STRINGS.banexplanation}
                 </p>
                 
-                <div style="background: rgba(0,0,0,0.3); padding: 24px; border-radius: 12px; margin-bottom: 32px;
-                     border-left: 4px solid #dc2626;">
-                    <div style="color: #dc2626; font-weight: 600; margin-bottom: 12px; font-size: 16px;">Ban Details:</div>
-                    <div style="color: #fca5a5; font-size: 14px; margin-bottom: 8px;">Reason: ${banReason}</div>
-                    <div style="color: #fca5a5; font-size: 14px; margin-bottom: 8px;">Time: ${banTime}</div>
-                    <div style="color: #fca5a5; font-size: 14px;">Status: Permanent</div>
+                <div class="block_ai_proctor-inline-61">
+                    <div class="block_ai_proctor-inline-62">${STRINGS.bandetails}</div>
+                    <div class="block_ai_proctor-inline-63">${STRINGS.reasonlabel}: ${banReason}</div>
+                    <div class="block_ai_proctor-inline-64">${STRINGS.timelabel}: ${banTime}</div>
+                    <div class="block_ai_proctor-inline-65">${STRINGS.status}: ${STRINGS.permanent}</div>
                 </div>
                 
-                <div style="background: rgba(239,68,68,0.1); padding: 20px; border-radius: 12px; margin-bottom: 24px;">
-                    <div style="color: #ef4444; font-weight: 600; margin-bottom: 12px;">📞 Next Steps:</div>
-                    <ul style="text-align: left; color: #fca5a5; font-size: 14px; line-height: 1.8;">
-                        <li>Contact your instructor immediately</li>
-                        <li>Report to academic affairs office</li>
-                        <li>Provide documentation of technical issues (if applicable)</li>
-                        <li>Request alternative exam arrangement if eligible</li>
+                <div class="block_ai_proctor-inline-66">
+                    <div class="block_ai_proctor-inline-67">📞 ${STRINGS.nextsteps}</div>
+                    <ul class="block_ai_proctor-inline-68">
+                        <li>${STRINGS.contactinstructor}</li>
+                        <li>${STRINGS.reportacademic}</li>
+                        <li>${STRINGS.provideissues}</li>
+                        <li>${STRINGS.requestalternative}</li>
                     </ul>
                 </div>
                 
-                <div style="color: #94a3b8; font-size: 12px; opacity: 0.8; margin-top: 20px;">
-                    This action has been logged and reported to course instructors.<br>
-                    Session ID: ${Date.now().toString(36).toUpperCase()}
+                <div class="block_ai_proctor-inline-69">
+                    ${STRINGS.banlogged}<br>
+                    ${STRINGS.sessionidlabel}: ${Date.now().toString(36).toUpperCase()}
                 </div>
             </div>
         `;
@@ -1124,7 +859,8 @@ class block_ai_proctor extends block_base {
         const userAgent = navigator.userAgent;
         const result = {
             isDetected: false,
-            type: 'Unknown',
+            code: 'unknown',
+            type: STRINGS.browserunknown,
             version: null,
             features: []
         };
@@ -1133,33 +869,39 @@ class block_ai_proctor extends block_base {
         if (userAgent.includes('SEB/')) {
             const sebMatch = userAgent.match(/SEB\/(\d+\.\d+)/);
             result.isDetected = true;
-            result.type = 'Safe Exam Browser (SEB)';
+            result.code = 'seb';
+            result.type = STRINGS.browserseb;
             result.version = sebMatch ? sebMatch[1] : null;
-            result.features.push('Kiosk Mode', 'Application Blocking', 'Network Filtering');
+            result.features.push(STRINGS.featurekiosk, STRINGS.featureapplicationblocking,
+                STRINGS.featurenetworkfiltering);
         }
         // Respondus LockDown Browser
         else if (userAgent.includes('RLDBrowser') || userAgent.includes('LockDown')) {
             result.isDetected = true;
-            result.type = 'Respondus LockDown Browser';
-            result.features.push('Screen Recording Block', 'Application Lock', 'Network Control');
+            result.type = STRINGS.browserrespondus;
+            result.features.push(STRINGS.featurescreenrecording, STRINGS.featureapplicationlock,
+                STRINGS.featurenetworkcontrol);
         }
         // ExamSoft Examplify
         else if (userAgent.includes('Examplify') || userAgent.includes('ExamSoft')) {
             result.isDetected = true;
-            result.type = 'ExamSoft Examplify';
-            result.features.push('Secure Assessment', 'Application Control', 'Offline Capability');
+            result.type = STRINGS.browserexamsoft;
+            result.features.push(STRINGS.featuresecureassessment, STRINGS.featureapplicationcontrol,
+                STRINGS.featureoffline);
         }
         // Proctorio Extension Check
         else if (window.proctorio || document.querySelector('[data-proctorio]')) {
             result.isDetected = true;
-            result.type = 'Proctorio-Enhanced Browser';
-            result.features.push('Extension-Based Security', 'Screen Monitoring', 'Browser Lock');
+            result.type = STRINGS.browserproctorio;
+            result.features.push(STRINGS.featureextensionsecurity, STRINGS.featurescreenmonitoring,
+                STRINGS.featurebrowserlock);
         }
         // TestNav
         else if (userAgent.includes('TestNav') || userAgent.includes('Pearson')) {
             result.isDetected = true;
-            result.type = 'Pearson TestNav';
-            result.features.push('Secure Testing', 'Application Block', 'System Lock');
+            result.type = STRINGS.browserpearson;
+            result.features.push(STRINGS.featuresecuretesting, STRINGS.featureapplicationblock,
+                STRINGS.featuresystemlock);
         }
         // Generic Kiosk Mode Detection
         else if (
@@ -1168,29 +910,29 @@ class block_ai_proctor extends block_base {
             (screen.availHeight === screen.height && screen.availWidth === screen.width) // Possible kiosk
         ) {
             result.isDetected = true;
-            result.type = 'Kiosk/Fullscreen Mode';
-            result.features.push('Full Screen', 'Limited Navigation');
+            result.type = STRINGS.browserkiosk;
+            result.features.push(STRINGS.featurefullscreen, STRINGS.featurelimitednavigation);
         }
 
         // Additional security feature detection
         try {
             // Test if dev tools are blocked (common in lockdown browsers)
             if (typeof DevToolsChecker !== 'undefined' || window.devtools?.isOpen === false) {
-                result.features.push('Developer Tools Blocked');
+                result.features.push(STRINGS.featuredevtools);
             }
             
             // Test if printing is disabled
             if (!window.print || window.print.toString().includes('[native code]') === false) {
-                result.features.push('Print Disabled');
+                result.features.push(STRINGS.featureprintdisabled);
             }
             
             // Test if copy/paste is restricted
             if (document.oncopy === null || document.onpaste === null) {
-                result.features.push('Clipboard Restricted');
+                result.features.push(STRINGS.featureclipboard);
             }
         } catch (e) {
             // Security restrictions prevented testing - good sign for lockdown browser
-            result.features.push('Enhanced Security Restrictions');
+            result.features.push(STRINGS.featureenhancedsecurity);
         }
 
         return result;
@@ -1200,38 +942,28 @@ class block_ai_proctor extends block_base {
         return new Promise((resolve) => {
             // Create warning overlay
             const overlay = document.createElement('div');
-            overlay.style.cssText = `
-                position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; 
-                background: rgba(15,23,42,0.98); backdrop-filter: blur(25px); 
-                z-index: 999999; font-family: 'Inter', sans-serif;
-                display: flex; align-items: center; justify-content: center;
-            `;
+            overlay.className = 'block_ai_proctor-warning-overlay';
 
             const dialog = document.createElement('div');
-            dialog.style.cssText = `
-                background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-                border-radius: 16px; padding: 32px; max-width: 700px; width: 90%;
-                border: 1px solid rgba(255,255,255,0.1);
-                box-shadow: 0 25px 50px rgba(0,0,0,0.5);
-                color: white; text-align: center;
-            `;
+            dialog.className = 'block_ai_proctor-warning-dialog';
 
             const isSecurityIssue = !sysCheck.isSecure;
-            const iconColor = isSecurityIssue ? '#ef4444' : '#f59e0b';
             const icon = isSecurityIssue ? '🚨' : '⚠️';
-            const title = isSecurityIssue ? 'Security Warning' : 'Performance Warning';
+            const title = isSecurityIssue ? STRINGS.securitywarningtitle : STRINGS.performancewarningtitle;
+            dialog.classList.toggle('is-security', isSecurityIssue);
+            dialog.classList.toggle('is-performance', !isSecurityIssue);
 
             let issuesList = sysCheck.issues.map((issue, i) => 
-                `<div style="display:flex; align-items:center; padding:8px 0; text-align:left;">
-                    <span style="color:${isSecurityIssue ? '#ef4444' : '#f59e0b'}; margin-right:8px;">${isSecurityIssue ? '🚨' : '⚠️'}</span>
+                `<div class="block_ai_proctor-inline-70">
+                    <span class="block_ai_proctor-inline-71 ${isSecurityIssue ? 'is-security' : 'is-performance'}">${isSecurityIssue ? '🚨' : '⚠️'}</span>
                     <span>${issue}</span>
                 </div>`
             ).join('');
 
             let recommendationsList = sysCheck.recommendations.map((rec, i) => 
-                `<div style="display:flex; align-items:center; padding:6px 0; text-align:left;">
-                    <span style="color:#3b82f6; margin-right:8px;">💡</span>
-                    <span style="font-size:14px;">${rec}</span>
+                `<div class="block_ai_proctor-inline-72">
+                    <span class="block_ai_proctor-inline-73">💡</span>
+                    <span class="block_ai_proctor-inline-74">${rec}</span>
                 </div>`
             ).join('');
 
@@ -1240,105 +972,89 @@ class block_ai_proctor extends block_base {
             if (sysCheck.scores.lockdown && sysCheck.scores.lockdown.isDetected) {
                 const features = sysCheck.scores.lockdown.features.join(', ');
                 lockdownInfo = `
-                    <div style="background:rgba(34,197,94,0.1); padding:16px; border-radius:12px; 
-                         margin-bottom:24px; text-align:left; border:1px solid rgba(34,197,94,0.2);">
-                        <div style="color:#22c55e; font-weight:600; margin-bottom:8px; font-size:14px;">
-                            ✅ SECURE ENVIRONMENT DETECTED:
+                    <div class="block_ai_proctor-inline-75">
+                        <div class="block_ai_proctor-inline-76">
+                            ✅ ${STRINGS.secureenvironment}:
                         </div>
-                        <div style="color:#cbd5e1; font-size:13px; margin-bottom:4px;">
-                            <strong>Browser:</strong> ${sysCheck.scores.lockdown.type}
+                        <div class="block_ai_proctor-inline-77">
+                            <strong>${STRINGS.browserlabel}:</strong> ${sysCheck.scores.lockdown.type}
                         </div>
-                        ${sysCheck.scores.lockdown.version ? `<div style="color:#cbd5e1; font-size:13px; margin-bottom:4px;">
-                            <strong>Version:</strong> ${sysCheck.scores.lockdown.version}
+                        ${sysCheck.scores.lockdown.version ? `<div class="block_ai_proctor-inline-78">
+                            <strong>${STRINGS.versionlabel}:</strong> ${sysCheck.scores.lockdown.version}
                         </div>` : ''}
-                        <div style="color:#cbd5e1; font-size:13px;">
-                            <strong>Security Features:</strong> ${features}
+                        <div class="block_ai_proctor-inline-79">
+                            <strong>${STRINGS.securityfeatures}:</strong> ${features}
                         </div>
                     </div>
                 `;
             }
 
             const warningText = isSecurityIssue 
-                ? "Your current browser environment is NOT secure for exams. You must use a lockdown browser."
-                : "Your device may not run optimally in the secure exam environment.";
+                ? STRINGS.warningsecurity
+                : STRINGS.warningperformance;
 
-            const continueText = isSecurityIssue ? "⚠️ UNSAFE - Continue Anyway" : "Continue Anyway";
-            const continueColor = isSecurityIssue ? "rgba(239,68,68,0.8)" : "linear-gradient(135deg, #059669, #047857)";
-
+            const continueText = isSecurityIssue ? `⚠️ ${STRINGS.unsafecontinue}` : STRINGS.continueanyway;
             dialog.innerHTML = `
-                <div style="width:80px; height:80px; background:linear-gradient(135deg, ${iconColor}, ${iconColor}CC); 
-                     border-radius:50%; margin:0 auto 24px; display:flex; align-items:center; 
-                     justify-content:center; font-size:40px;">${icon}</div>
+                <div class="block_ai_proctor-inline-80 ${isSecurityIssue ? 'is-security' : 'is-performance'}">${icon}</div>
                 
-                <h2 style="font-size:24px; font-weight:700; margin-bottom:12px; color:${iconColor};">
+                <h2 class="block_ai_proctor-inline-81">
                     ${title}
                 </h2>
                 
-                <p style="color:#cbd5e1; font-size:16px; margin-bottom:24px; line-height:1.5;">
+                <p class="block_ai_proctor-inline-82">
                     ${warningText}
                 </p>
                 
                 ${lockdownInfo}
                 
-                <div style="background:rgba(255,255,255,0.05); padding:20px; border-radius:12px; 
-                     margin-bottom:24px; text-align:left;">
-                    <div style="color:${iconColor}; font-weight:600; margin-bottom:12px; font-size:14px;">
-                        🔍 DETECTED ISSUES:
+                <div class="block_ai_proctor-inline-83">
+                    <div class="block_ai_proctor-inline-84 ${isSecurityIssue ? 'is-security' : 'is-performance'}">
+                        🔍 ${STRINGS.detectedissues}:
                     </div>
                     ${issuesList}
                 </div>
                 
-                <div style="background:rgba(59,130,246,0.1); padding:20px; border-radius:12px; 
-                     margin-bottom:32px; text-align:left;">
-                    <div style="color:#3b82f6; font-weight:600; margin-bottom:12px; font-size:14px;">
-                        💡 RECOMMENDATIONS:
+                <div class="block_ai_proctor-inline-85">
+                    <div class="block_ai_proctor-inline-86">
+                        💡 ${STRINGS.recommendations}:
                     </div>
                     ${recommendationsList}
                     ${!sysCheck.isSecure ? `
-                        <div style="background:rgba(239,68,68,0.1); padding:12px; border-radius:8px; 
-                             margin-top:12px; border-left:3px solid #ef4444;">
-                            <div style="color:#ef4444; font-weight:600; font-size:13px; margin-bottom:6px;">
-                                🚨 CRITICAL: Install a Lockdown Browser
+                        <div class="block_ai_proctor-inline-87">
+                            <div class="block_ai_proctor-inline-88">
+                                🚨 ${STRINGS.criticalinstall}
                             </div>
-                            <div style="color:#fca5a5; font-size:12px; line-height:1.4;">
+                            <div class="block_ai_proctor-inline-89">
                                 • Safe Exam Browser (SEB) - Free, open-source<br>
-                                • Respondus LockDown Browser - Institutional license<br>
-                                • Contact your institution's IT support
+                                • Respondus LockDown Browser - ${STRINGS.responduslicense}<br>
+                                • ${STRINGS.contactitsupport}
                             </div>
                         </div>
                     ` : ''}
                 </div>
                 
-                <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
-                    <button id="sys-continue" style="background:${continueColor}; 
-                           color:white; border:none; padding:14px 24px; border-radius:8px; 
-                           font-weight:600; cursor:pointer; font-size:15px;">
+                <div class="block_ai_proctor-inline-90">
+                    <button id="sys-continue" class="block_ai_proctor-inline-91 ${isSecurityIssue ? 'is-security' : 'is-performance'}">
                         ${continueText}
                     </button>
                     ${isSecurityIssue ? `
-                        <button id="sys-download-seb" style="background:linear-gradient(135deg, #22c55e, #16a34a); 
-                               color:white; border:none; padding:14px 24px; border-radius:8px; 
-                               font-weight:600; cursor:pointer; font-size:15px;">
-                            📥 Download Safe Exam Browser
+                        <button id="sys-download-seb" class="block_ai_proctor-inline-92">
+                            📥 ${STRINGS.sebdownload}
                         </button>
                     ` : `
-                        <button id="sys-optimize" style="background:linear-gradient(135deg, #3b82f6, #2563eb); 
-                               color:white; border:none; padding:14px 24px; border-radius:8px; 
-                               font-weight:600; cursor:pointer; font-size:15px;">
-                            Optimize First
+                        <button id="sys-optimize" class="block_ai_proctor-inline-93">
+                            ${STRINGS.optimizefirst}
                         </button>
                     `}
-                    <button id="sys-cancel" style="background:rgba(100,116,139,0.2); 
-                           color:#94a3b8; border:1px solid #64748b; padding:14px 24px; border-radius:8px; 
-                           font-weight:600; cursor:pointer; font-size:15px;">
-                        Cancel Exam
+                    <button id="sys-cancel" class="block_ai_proctor-inline-94">
+                        ${STRINGS.cancelexam}
                     </button>
                 </div>
                 
-                <div style="margin-top:20px; font-size:12px; color:#64748b; opacity:0.8;">
+                <div class="block_ai_proctor-inline-95">
                     ${isSecurityIssue 
-                        ? "⚠️ Running exams without lockdown browsers violates security policies and may result in academic consequences"
-                        : "Continuing with performance issues may result in crashes or poor monitoring quality"
+                        ? STRINGS.securitypolicywarning
+                        : STRINGS.continuingperformancewarning
                     }
                 </div>
             `;
@@ -1382,35 +1098,35 @@ class block_ai_proctor extends block_base {
         
         try {
             // STEP 1: System Requirements Check
-            updateStep(1, "🔍", "Analyzing system performance...", 5);
-            status.innerText = "Checking device compatibility...";
+            updateStep(1, "🔍", STRINGS.analyzingsystem, 5);
+            status.innerText = STRINGS.checkingdevice;
             
             const sysCheck = await checkSystemRequirements();
             if (sysCheck.hasWarnings) {
                 const proceed = await showSystemWarning(sysCheck);
                 if (!proceed) {
-                    updateStep(1, "⚠️", "System check cancelled by user", 5);
+                    updateStep(1, "⚠️", STRINGS.checkcancelled, 5);
                     return;
                 }
             }
             updateStep(1, "✅", sysCheck.summary, 15);
             
             // STEP 2: Check browser support
-            updateStep(2, "🔍", "Checking browser compatibility...", 20);
-            status.innerText = "Checking system compatibility...";
+            updateStep(2, "🔍", STRINGS.checkingbrowser, 20);
+            status.innerText = STRINGS.checkcompatibility;
             
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                updateStep(2, "❌", "Browser doesn't support camera", 15);
-                throw new Error("BROWSER_NOT_SUPPORTED: Please use Chrome, Firefox, or Edge");
+                updateStep(2, "❌", STRINGS.cameranotsupported, 15);
+                throw new Error("BROWSER_NOT_SUPPORTED");
             }
             
             await new Promise(r => setTimeout(r, 300)); // Brief pause for visibility
-            updateStep(2, "✅", "Browser compatible", 30);
+            updateStep(2, "✅", STRINGS.browsercompatible, 30);
             
             // STEP 3: Request Camera
-            updateStep(3, "", "Requesting camera access - CLICK ALLOW!", 35);
-            status.innerText = "Requesting camera... Please click ALLOW";
-            document.getElementById("shield-footer-text").innerText = "Waiting for camera permission...";
+            updateStep(3, "", STRINGS.allowcamera, 35);
+            status.innerText = STRINGS.allowcamera;
+            document.getElementById("shield-footer-text").innerText = STRINGS.allowcamera;
             
             const stream = await navigator.mediaDevices.getUserMedia({ 
                 video: { 
@@ -1421,21 +1137,21 @@ class block_ai_proctor extends block_base {
                 audio: false 
             });
             
-            updateStep(3, "✅", "Camera access granted: " + stream.getVideoTracks()[0].label, 50);
-            status.innerText = "Camera connected, starting video...";
+            updateStep(3, "✅", STRINGS.cameraaccessgranted + ': ' + stream.getVideoTracks()[0].label, 50);
+            status.innerText = STRINGS.camerastarting;
             
             video.srcObject = stream;
             
             await new Promise((resolve, reject) => {
                 const timeout = setTimeout(() => {
-                    updateStep(3, "⚠️", "Camera timeout - may be in use", 50);
-                    reject(new Error("CAMERA_TIMEOUT: Camera failed to start. Close other apps using camera."));
+                    updateStep(3, "⚠️", STRINGS.cameratimeout, 50);
+                    reject(new Error("CAMERA_TIMEOUT"));
                 }, 15000);
                 
                 video.onloadeddata = () => { 
                     if(isExamRunning) window.MoveVideoToHud(); 
                     clearTimeout(timeout);
-                    updateStep(3, "✅", "Camera live and streaming", 60);
+                    updateStep(3, "✅", STRINGS.cameralive, 60);
                     resolve(); 
                 };
                 
@@ -1446,23 +1162,23 @@ class block_ai_proctor extends block_base {
             });
 
             // STEP 4: Download AI Model
-            updateStep(4, "📥", "Downloading AI model (10MB)...", 60);
-            status.innerText = "Downloading AI engine... Please wait";
-            document.getElementById("shield-footer-text").innerText = "Loading neural network...";
+            updateStep(4, "📥", STRINGS.downloadaimodel, 60);
+            status.innerText = STRINGS.downloadingai;
+            document.getElementById("shield-footer-text").innerText = STRINGS.loadingaimodel;
             
             // Model download happens automatically with FilesetResolver
-            updateStep(4, "✅", "AI model downloaded", 65);
+            updateStep(4, "✅", STRINGS.aimodeldownloaded, 65);
 
             // STEP 5: Load AI Framework
-            updateStep(5, "📥", "Loading AI framework...", 70);
-            status.innerText = "Loading AI framework...";
+            updateStep(5, "📥", STRINGS.loadingframework, 70);
+            status.innerText = STRINGS.loadingframework;
             
             const vision = await FilesetResolver.forVisionTasks(CONFIG.wasm_path);
-            updateStep(5, "✅", "AI framework ready", 75);
+            updateStep(5, "✅", STRINGS.frameworkready, 75);
             
             // STEP 6: Initialize Face Detection
-            updateStep(6, "", "Initializing face detection AI...", 80);
-            status.innerText = "Initializing face detection...";
+            updateStep(6, "", STRINGS.initializingfaceai, 80);
+            status.innerText = STRINGS.initializingfacedetection;
             
             faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
                 baseOptions: { 
@@ -1474,7 +1190,7 @@ class block_ai_proctor extends block_base {
                 numFaces: 1 
             });
             
-            updateStep(6, "✅", "Face detection ready", 85);
+            updateStep(6, "✅", STRINGS.faceready, 85);
             
             // Check if student is banned
             if (sessionStorage.getItem(BAN_KEY) === 'true') {
@@ -1483,15 +1199,15 @@ class block_ai_proctor extends block_base {
             }
             
             // STEP 7: Environment Scan
-            updateStep(7, "🔍", "Environment scan required - Turn slowly 360°", 90);
-            status.innerText = "Scan your environment by turning slowly 360°";
-            document.getElementById("shield-footer-text").innerText = "Environment verification required...";
+            updateStep(7, "🔍", STRINGS.scanrequiredturn, 90);
+            status.innerText = STRINGS.scanyourenvironment;
+            document.getElementById("shield-footer-text").innerText = STRINGS.environmentscanrequired;
             
             await performEnvironmentScan();
             
-            updateStep(7, "✅", "Environment verified", 100);
-            status.innerText = "✅ System Active - Position your face in camera";
-            document.getElementById("shield-footer-text").innerText = "AI Monitoring Active";
+            updateStep(7, "✅", STRINGS.environmentverified, 100);
+            status.innerText = STRINGS.systemactive;
+            document.getElementById("shield-footer-text").innerText = STRINGS.monitoringactive;
 
             // Hide steps after success
             setTimeout(() => {
@@ -1510,33 +1226,36 @@ class block_ai_proctor extends block_base {
             let showRetry = true;
             
             if (errorMsg.includes("BROWSER_NOT_SUPPORTED")) {
-                errorCode = "Incompatible Browser";
-                helpText = "This browser doesn't support camera access. Please use Chrome, Firefox, or Microsoft Edge.";
-                updateStep(2, "❌", "Browser not supported", 15);
+                errorCode = STRINGS.browsersnotsupported;
+                helpText = STRINGS.incompatiblebrowser;
+                updateStep(2, "❌", STRINGS.browsersnotsupported, 15);
+            } else if (errorMsg.includes("SCAN_INCOMPLETE")) {
+                errorCode = STRINGS.scanheading;
+                helpText = STRINGS.scanincomplete;
             } else if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-                errorCode = "Camera Permission Denied";
-                helpText = "You must allow camera access. Look for the camera icon in your browser's address bar and click Allow, then refresh this page.";
-                updateStep(3, "❌", "Camera access denied", 35);
+                errorCode = STRINGS.cameradenied;
+                helpText = STRINGS.camerapermissionhelp;
+                updateStep(3, "❌", STRINGS.cameradenied, 35);
             } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
-                errorCode = "No Camera Found";
-                helpText = "No camera detected on this device. Please connect a webcam and refresh the page.";
-                updateStep(3, "❌", "No camera detected", 35);
+                errorCode = STRINGS.nocameradetected;
+                helpText = STRINGS.cameranotfoundhelp;
+                updateStep(3, "❌", STRINGS.nocameradetected, 35);
             } else if (err.name === "NotReadableError" || err.name === "TrackStartError" || errorMsg.includes("CAMERA_TIMEOUT")) {
-                errorCode = "Camera In Use";
-                helpText = "Camera is being used by another application (Zoom, Teams, Skype, etc.). Close other apps and refresh.";
-                updateStep(3, "❌", "Camera in use by another app", 35);
+                errorCode = STRINGS.camerainuse;
+                helpText = STRINGS.camerausedhelp;
+                updateStep(3, "❌", STRINGS.camerainuse, 35);
             } else if (errorMsg.includes("VIDEO_PLAY")) {
-                errorCode = "Video Playback Error";
-                helpText = "Failed to start video playbook. This may be a browser security setting. Try refreshing the page.";
-                updateStep(3, "❌", "Video playbook failed", 50);
+                errorCode = STRINGS.videoplaybackfailed;
+                helpText = STRINGS.videoplayhelp;
+                updateStep(3, "❌", STRINGS.videoplaybackfailed, 50);
             } else {
-                errorCode = "Initialization Failed";
-                helpText = "Error: " + err.message.substring(0, 100);
+                errorCode = STRINGS.initializationfailed;
+                helpText = `${STRINGS.initializationgeneric}: ${err.message.substring(0, 100)}`;
             }
             
-            status.innerHTML = `<span style='color:#ef4444; font-weight:700; font-size:20px;'>❌ ${errorCode}</span><br><span style='font-size:14px; color:#cbd5e1; margin-top:12px; display:block; line-height:1.5;'>${helpText}</span><br><br><button onclick="location.reload()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 14px 28px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 15px; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);">🔄 Refresh & Retry</button>`;
+            status.innerHTML = `<span class="block_ai_proctor-error-code">❌ ${errorCode}</span><br><span class="block_ai_proctor-error-help">${helpText}</span><br><br><button onclick="location.reload()" class="block_ai_proctor-inline-96">🔄 ${STRINGS.refreshretry}</button>`;
             
-            document.getElementById("shield-footer-text").innerText = "Initialization failed";
+            document.getElementById("shield-footer-text").innerText = STRINGS.initializationfailed;
             document.getElementById("init-progress").style.background = "linear-gradient(90deg, #ef4444, #dc2626)";
         }
     }
@@ -1567,10 +1286,10 @@ class block_ai_proctor extends block_base {
 
     function runQuickCheck(result) {
         if (result.faceLandmarks.length > 0) {
-            document.getElementById("shield-status").innerText = "✅ Face detected! Starting monitoring...";
+            document.getElementById("shield-status").innerText = STRINGS.facefound;
             setTimeout(() => { if(!isExamRunning) window.StartProctorExam(); }, 1000);
         } else {
-            document.getElementById("shield-status").innerText = "Position yourself in front of the camera";
+            document.getElementById("shield-status").innerText = STRINGS.positioncamera;
         }
     }
 
@@ -1646,12 +1365,23 @@ class block_ai_proctor extends block_base {
                 dismissWarning(true); // Successfully corrected
             }
             if(suspicionMeter > 0) suspicionMeter -= COOL_RATE;
-            updateHeaderStatus("● Normal", "green");
+            updateHeaderStatus("● " + STRINGS.normal, "green");
             updateBar();
         }
     }
 
 
+
+    function getViolationLabel(reason) {
+        const labels = {
+            'No Face': STRINGS.violationnoface,
+            'Talking': STRINGS.violationtalking,
+            'Turning Left': STRINGS.violationleft,
+            'Turning Right': STRINGS.violationright,
+            'Looking Down': STRINGS.violationdown
+        };
+        return labels[reason] || reason;
+    }
 
     function handleViolation(reason) {
         // Commercial analytics tracking
@@ -1667,7 +1397,7 @@ class block_ai_proctor extends block_base {
         suspicionMeter += (reason === "No Face") ? 3.0 : HEAT_RATE; 
         
         const statusEl = document.getElementById("debug-mode");
-        statusEl.innerText = reason.toUpperCase();
+        statusEl.innerText = getViolationLabel(reason);
         statusEl.style.color = "#ef4444";
         
         const pulse = document.getElementById("status-pulse");
@@ -1675,7 +1405,7 @@ class block_ai_proctor extends block_base {
             pulse.style.background = "#ef4444";
         }
         
-        updateHeaderStatus(reason, "#ef4444");
+        updateHeaderStatus(getViolationLabel(reason), "#ef4444");
         updateBar();
 
         if (suspicionMeter >= MAX_METER) { 
@@ -1735,7 +1465,7 @@ class block_ai_proctor extends block_base {
         const statusValue = document.getElementById("debug-mode");
         if (pct === 0) {
             statusValue.style.color = "#4ade80";
-            statusValue.innerText = "NORMAL";
+            statusValue.innerText = STRINGS.normal;
         }
     }
 
@@ -1744,7 +1474,7 @@ class block_ai_proctor extends block_base {
         sessionStorage.setItem(CONFIG.count_key, violationTotal);
         
         document.getElementById("header-strikes").innerText = violationTotal;
-        logViolationToHUD("⚠️ STRIKE " + violationTotal + " - " + reason);
+        logViolationToHUD("⚠️ " + STRINGS.strikelabel + " " + violationTotal + " - " + getViolationLabel(reason));
         
         // Check for permanent ban
         if (violationTotal >= MAX_VIOLATIONS) {
@@ -1763,22 +1493,22 @@ class block_ai_proctor extends block_base {
         document.getElementById("click-blocker").style.display = 'none';
         window.MoveVideoToShield();
         
-        const warningLevel = violationTotal >= 8 ? 'FINAL WARNING' : 'VIOLATION DETECTED';
+        const warningLevel = violationTotal >= 8 ? STRINGS.finalwarning : STRINGS.violationdetected;
         const warningColor = violationTotal >= 8 ? '#dc2626' : '#ef4444';
         
-        document.getElementById("shield-status").innerHTML = `<span style='color:${warningColor}; font-size:20px; font-weight:700;'>⚠️ ${warningLevel}</span><br><span style='color:#94a3b8; font-size:14px; margin-top:8px; display:inline-block;'>${reason}</span><br><span style='color:#fbbf24; font-size:12px; margin-top:4px; display:inline-block;'>${MAX_VIOLATIONS - violationTotal} strikes remaining</span>`;
+        document.getElementById("shield-status").innerHTML = `<span class="block_ai_proctor-warning-level">⚠️ ${warningLevel}</span><br><span class="block_ai_proctor-warning-reason">${reason}</span><br><span class="block_ai_proctor-strikes">${MAX_VIOLATIONS - violationTotal} ${STRINGS.strikesremaining}</span>`;
         
         suspicionMeter = 0; 
         updateBar();
         
         setTimeout(() => { 
-            document.getElementById("shield-status").innerText = "Position yourself in camera view to resume";
+            document.getElementById("shield-status").innerText = STRINGS.positionresume;
         }, 3500);
     }
     
     function triggerPermanentBan(reason) {
         isBanned = true;
-        banReason = `Excessive violations: ${reason} (${violationTotal}/${MAX_VIOLATIONS})`;
+        banReason = `${STRINGS.bannedreason}: ${reason} (${violationTotal}/${MAX_VIOLATIONS})`;
         
         // Store ban permanently
         sessionStorage.setItem(BAN_KEY, 'true');
@@ -1786,8 +1516,8 @@ class block_ai_proctor extends block_base {
         sessionStorage.setItem(BAN_KEY + '_time', new Date().toLocaleString());
         
         // Log final evidence
-        captureEvidence(`BANNED: ${banReason}`);
-        logViolationToHUD(`🚫 PERMANENTLY BANNED - ${reason}`);
+        captureEvidence(`${STRINGS.studentbanned}: ${banReason}`);
+        logViolationToHUD(`🚫 ${STRINGS.permanentlybanned} - ${getViolationLabel(reason)}`);
         
         // Upload ban notification to server
         fetch(CONFIG.upload_url, {
@@ -1797,7 +1527,7 @@ class block_ai_proctor extends block_base {
                 courseid: CONFIG.course_id,
                 sesskey: CONFIG.sess_key,
                 batch_data: [{ 
-                    message: `STUDENT BANNED: ${banReason}`,
+                    message: `${STRINGS.studentbanned}: ${banReason}`,
                     ban_details: {
                         reason: banReason,
                         time: new Date().toISOString(),
@@ -1848,55 +1578,55 @@ class block_ai_proctor extends block_base {
         // Set specific instructions based on violation type
         const guides = {
             "Turning Left": {
-                message: "Your head is turned too far to the left",
+                message: STRINGS.issueheadleft,
                 instructions: [
-                    "⬅️ Slowly turn your head back to the center",
-                    "👀 Look directly at the screen",
-                    "📐 Keep your face straight and centered in the camera",
-                    "✅ The warning will disappear when positioned correctly"
+                    STRINGS.guideleft1,
+                    STRINGS.guideleft2,
+                    STRINGS.guideleft3,
+                    STRINGS.guideleft4
                 ]
             },
             "Turning Right": {
-                message: "Your head is turned too far to the right",
+                message: STRINGS.issueheadright,
                 instructions: [
-                    "➡️ Slowly turn your head back to the center",
-                    "👀 Look directly at the screen",
-                    "📐 Keep your face straight and centered in the camera",
-                    "✅ The warning will disappear when positioned correctly"
+                    STRINGS.guideright1,
+                    STRINGS.guideright2,
+                    STRINGS.guideright3,
+                    STRINGS.guideright4
                 ]
             },
             "Looking Down": {
-                message: "You are looking down - eyes must face the screen",
+                message: STRINGS.issuelookingdown,
                 instructions: [
-                    "⬆️ Lift your head and look up at the screen",
-                    "👁️ Keep your eyes on the exam questions",
-                    "💺 Adjust your chair height if screen is too high/low",
-                    "✅ Maintain eye contact with the screen"
+                    STRINGS.guidedown1,
+                    STRINGS.guidedown2,
+                    STRINGS.guidedown3,
+                    STRINGS.guidedown4
                 ]
             },
             "Talking": {
-                message: "Verbal communication detected during exam",
+                message: STRINGS.issuetalking,
                 instructions: [
-                    "Close your mouth - no talking allowed",
-                    "🔇 Maintain complete silence",
-                    "📵 Ensure no other person is in the room",
-                    "⚠️ Repeated talking will result in exam suspension"
+                    STRINGS.guidetalking1,
+                    STRINGS.guidetalking2,
+                    STRINGS.guidetalking3,
+                    STRINGS.guidetalking4
                 ]
             },
             "No Face": {
-                message: "Your face is not visible in the camera",
+                message: STRINGS.issuenoface,
                 instructions: [
-                    "Position yourself in front of the camera",
-                    "💡 Ensure adequate lighting on your face",
-                    "🪟 Remove any objects blocking the camera",
-                    "✅ Your face must be fully visible at all times"
+                    STRINGS.guidenoface1,
+                    STRINGS.guidenoface2,
+                    STRINGS.guidenoface3,
+                    STRINGS.guidenoface4
                 ]
             }
         };
         
         const guide = guides[violationType] || guides["No Face"];
         message.innerText = guide.message;
-        instructions.innerHTML = guide.instructions.map(i => `<li style="padding:4px 0;">➤ ${i}</li>`).join('');
+        instructions.innerHTML = guide.instructions.map(i => `<li class="block_ai_proctor-inline-97">➤ ${i}</li>`).join('');
         
         logViolationToHUD("⚠️ WARNING: " + violationType + " - Guidance shown");
         
@@ -1944,7 +1674,7 @@ class block_ai_proctor extends block_base {
             sessionStorage.setItem(CONFIG.count_key, violationTotal);
             document.getElementById("header-strikes").innerText = violationTotal;
             
-            logViolationToHUD("EVIDENCE CAPTURED: " + violationType + " - Video clip recorded");
+            logViolationToHUD(STRINGS.evidencecaptured + ': ' + violationType + ' - ' + STRINGS.videorecorded);
             
             // Disable strict mode after evidence collection (give student benefit of doubt)
             if (isStrictMode && violationTotal < 5) {
@@ -1954,7 +1684,7 @@ class block_ai_proctor extends block_base {
                     statusBar.style.background = "linear-gradient(135deg, #667eea 0%, #764ba2 100%)";
                     statusBar.style.boxShadow = "0 4px 15px rgba(102, 126, 234, 0.3)";
                 }
-                document.getElementById("header-status").innerText = "Monitoring (Reduced Sensitivity)";
+                document.getElementById("header-status").innerText = STRINGS.monitoringreduced;
                 logViolationToHUD("ℹ️ Aggressive tracking disabled - Continue exam with caution");
             }
             
@@ -2010,7 +1740,7 @@ class block_ai_proctor extends block_base {
         };
         
         videoRecorder.start();
-        logViolationToHUD("Recording " + (hasAudio ? "video+audio" : "video") + "...");
+        logViolationToHUD(STRINGS.recordingvideo + " " + (hasAudio ? "video+audio" : "video") + "...");
         
         // Record for 5 seconds
         setTimeout(() => {
@@ -2033,7 +1763,7 @@ class block_ai_proctor extends block_base {
                     sesskey: CONFIG.sess_key,
                     batch_data: [{
                         video: base64data,
-                        message: violationType + (hasAudio ? " [VIDEO+AUDIO]" : " [VIDEO]"),
+                        message: violationType + " [" + (hasAudio ? STRINGS.recordingvideoaudio : STRINGS.recordingvideoonly) + "]",
                         duration: 5
                     }]
                 })
@@ -2055,7 +1785,7 @@ class block_ai_proctor extends block_base {
             statusBar.style.background = "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)";
             statusBar.style.boxShadow = "0 4px 15px rgba(239, 68, 68, 0.4)";
         }
-        document.getElementById("header-status").innerText = "⚡ STRICT MODE";
+        document.getElementById("header-status").innerText = STRINGS.strictmode;
         const pulse = document.getElementById("status-pulse");
         if (pulse) pulse.style.background = "#fbbf24";
     }
@@ -2086,6 +1816,7 @@ class block_ai_proctor extends block_base {
 </script>
 
 <?php endif; ?>
+</div>
 
 <?php 
         $html = ob_get_contents();
@@ -2094,4 +1825,3 @@ class block_ai_proctor extends block_base {
         return $this->content;
     }
 }
-?>

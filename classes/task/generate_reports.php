@@ -350,4 +350,3 @@ class generate_reports extends \core\task\scheduled_task {
         debugging($message, DEBUG_NORMAL);
     }
 }
-?>

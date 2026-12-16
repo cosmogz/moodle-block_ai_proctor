@@ -365,4 +365,3 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         debugging($message, DEBUG_NORMAL);
     }
 }
-?>

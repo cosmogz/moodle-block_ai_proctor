@@ -1,5 +1,15 @@
 <?php
+/**
+ * AI Proctor evidence detail report.
+ *
+ * @package    block_ai_proctor
+ * @copyright  2025 Medwax Corporation Africa Ltd.
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 require_once('../../config.php');
+
+defined('MOODLE_INTERNAL') || die();
 
 global $DB, $USER, $PAGE, $OUTPUT;
 
@@ -16,22 +26,23 @@ require_capability('moodle/grade:viewall', $context);
 // 3. SETUP PAGE
 $PAGE->set_url(new moodle_url('/blocks/ai_proctor/report_detail.php', ['courseid'=>$courseid, 'userid'=>$userid]));
 $PAGE->set_context($context);
-$PAGE->set_title('Evidence Detail');
-$PAGE->set_heading('🕵️ Evidence Detail');
+$PAGE->set_title(get_string('evidencedetail', 'block_ai_proctor'));
+$PAGE->set_heading(get_string('evidencedetail', 'block_ai_proctor'));
 $PAGE->set_pagelayout('popup'); 
 
 echo $OUTPUT->header();
 
 // 4. DISPLAY HEADER
 $user = $DB->get_record('user', ['id' => $userid]);
-echo "<h3>Evidence for: " . fullname($user) . "</h3>";
-echo "<a href='report.php?courseid=$courseid' class='btn btn-secondary mb-3'>⬅️ Back to Dashboard</a>";
+echo "<h3>" . get_string('evidencefor', 'block_ai_proctor') . ": " . fullname($user) . "</h3>";
+echo "<a href='report.php?courseid=$courseid' class='btn btn-secondary mb-3'>" .
+    get_string('backtodashboard', 'block_ai_proctor') . "</a>";
 
 // 5. GET EVIDENCE RECORDS
-$records = $DB->get_records('block_ai_proctor', ['courseid' => $courseid, 'userid' => $userid], 'timecreated DESC');
+$records = $DB->get_records('block_ai_proctor', ['courseid' => $courseid, 'userid' => $userid], 'timestamp DESC');
 
 if (!$records) {
-    echo "<div class='alert alert-success'>No violations found for this student.</div>";
+    echo "<div class='alert alert-success'>" . get_string('noviolations', 'block_ai_proctor') . "</div>";
 } else {
     echo "<div class='row'>";
     foreach ($records as $r) {
@@ -45,20 +56,31 @@ if (!$records) {
         $img_url = moodle_url::make_pluginfile_url($context->id, 'block_ai_proctor',
             \block_ai_proctor\local\file_manager::FILEAREA_EVIDENCE, $r->id, '/', $file->get_filename());
         
-        $time = userdate($r->timecreated, '%H:%M:%S');
-        $color = ($r->message == 'No Face') ? 'text-danger' : 'text-warning';
+        $time = userdate(isset($r->timestamp) ? $r->timestamp : 0, '%H:%M:%S');
+        $message = !empty($r->violation_type) ? $r->violation_type : $r->message;
+        $violationstrings = [
+            'No Face' => 'violationnoface',
+            'Talking' => 'violationtalking',
+            'Turning Left' => 'violationleft',
+            'Turning Right' => 'violationright',
+            'Looking Down' => 'violationdown',
+        ];
+        if (isset($violationstrings[$message])) {
+            $message = get_string($violationstrings[$message], 'block_ai_proctor');
+        }
+        $color = ($r->violation_type === 'No Face' || $r->message === 'No Face') ? 'text-danger' : 'text-warning';
 
         echo "<div class='col-md-3 mb-4'>";
         echo "<div class='card shadow-sm'>";
         
         // Image Thumbnail
         echo "<a href='" . $img_url->out(false) . "' target='_blank'>
-                <img src='" . $img_url->out(false) . "' class='card-img-top' style='height:160px; object-fit:cover; border-bottom:1px solid #eee;'>
+                <img src='" . $img_url->out(false) . "' class='card-img-top block_ai_proctor-evidence-thumbnail'>
               </a>";
               
         // Evidence Info
         echo "<div class='card-body p-2 text-center'>";
-        echo "<strong class='$color'>{$r->message}</strong><br>";
+        echo "<strong class='$color'>" . s($message) . "</strong><br>";
         echo "<small class='text-muted'>$time</small>";
         echo "</div>";
         
@@ -69,4 +91,3 @@ if (!$records) {
 }
 
 echo $OUTPUT->footer();
-?>

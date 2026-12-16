@@ -83,7 +83,7 @@ function xmldb_block_ai_proctor_upgrade($oldversion) {
             $dbman->add_index($table, $index);
         }
         
-        $index = new xmldb_index('severity_time_idx', XMLDB_INDEX_NOTUNIQUE, ['severity', 'timecreated']);
+        $index = new xmldb_index('severity_time_idx', XMLDB_INDEX_NOTUNIQUE, ['severity', 'timestamp']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
@@ -133,4 +133,3 @@ function xmldb_block_ai_proctor_upgrade($oldversion) {
 
     return true;
 }
-?>
