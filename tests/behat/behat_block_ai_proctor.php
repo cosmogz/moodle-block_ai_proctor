@@ -77,6 +77,7 @@ class behat_block_ai_proctor extends behat_base {
                 'duration' => $elementdata['duration'] ?? null,
                 'violationcount' => $elementdata['violationcount'] ?? 0,
                 'evidencecount' => $elementdata['evidencecount'] ?? 0,
+                'last_activity' => isset($elementdata['last_activity']) ? strtotime($elementdata['last_activity']) : time(),
                 'status' => $elementdata['status'] ?? 'active'
             ];
             

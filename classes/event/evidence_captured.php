@@ -49,7 +49,7 @@ class evidence_captured extends \core\event\base {
         $durationStr = $duration ? " Duration: {$duration}s," : '';
         
         return "Evidence captured for user '$this->userid' in course '$this->courseid': $type$sizeStr. " .
-               "Reason: $reason.$durationStr Evidence ID: $this->objectid";
+               "Reason: $reason.$durationStr evidence ID: $this->objectid";
     }
     
     /**

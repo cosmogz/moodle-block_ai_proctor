@@ -106,7 +106,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         
         // Find old evidence records
         $old_evidence = $DB->get_records_select('block_ai_proctor', 
-            'timecreated < ?', array($cutoff_time), 'timecreated ASC');
+            'timestamp < ?', array($cutoff_time), 'timestamp ASC');
         
         foreach ($old_evidence as $evidence) {
             try {
@@ -191,7 +191,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         
         // Delete old ended sessions
         $deleted = $DB->delete_records_select('block_ai_proctor_sessions', 
-            '(timeended IS NOT NULL AND timeended < ?) OR (last_activity < ? AND status != ?)', 
+            '(endtime IS NOT NULL AND endtime > 0 AND endtime < ?) OR (last_activity < ? AND status != ?)',
             array($cutoff_time, $cutoff_time, 'active'));
         
         $stats['sessions_cleaned'] = $deleted;
@@ -204,7 +204,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         $stale_count = 0;
         foreach ($stale_sessions as $session) {
             $session->status = 'ended';
-            $session->timeended = time();
+            $session->endtime = time();
             if ($DB->update_record('block_ai_proctor_sessions', $session)) {
                 $stale_count++;
             }

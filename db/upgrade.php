@@ -111,24 +111,71 @@ function xmldb_block_ai_proctor_upgrade($oldversion) {
             $sessions_table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
             $sessions_table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
             $sessions_table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $sessions_table->add_field('session_key', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
-            $sessions_table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'active');
-            $sessions_table->add_field('violation_count', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $sessions_table->add_field('session_id', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+            $sessions_table->add_field('starttime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $sessions_table->add_field('endtime', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $sessions_table->add_field('duration', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $sessions_table->add_field('violationcount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $sessions_table->add_field('evidencecount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $sessions_table->add_field('status', XMLDB_TYPE_CHAR, '30', null, XMLDB_NOTNULL, null, 'active');
+            $sessions_table->add_field('systeminfo', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $sessions_table->add_field('finaldata', XMLDB_TYPE_TEXT, null, null, null, null, null);
             $sessions_table->add_field('last_activity', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $sessions_table->add_field('timestarted', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $sessions_table->add_field('timeended', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
             
             $sessions_table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $sessions_table->add_key('courseid_fk', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
             $sessions_table->add_key('userid_fk', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
             
-            $sessions_table->add_index('session_key_idx', XMLDB_INDEX_UNIQUE, ['session_key']);
+            $sessions_table->add_index('session_id_idx', XMLDB_INDEX_UNIQUE, ['session_id']);
             $sessions_table->add_index('course_user_status_idx', XMLDB_INDEX_NOTUNIQUE, ['courseid', 'userid', 'status']);
             
             $dbman->create_table($sessions_table);
         }
         
         upgrade_block_savepoint(true, 2025012201, 'ai_proctor');
+    }
+
+    if ($oldversion < 2026012301) {
+        $evidence_table = new xmldb_table('block_ai_proctor_evidence');
+        if (!$dbman->table_exists($evidence_table)) {
+            $evidence_table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $evidence_table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $evidence_table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $evidence_table->add_field('violation_type', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+            $evidence_table->add_field('evidence_type', XMLDB_TYPE_CHAR, '30', null, null, null, null);
+            $evidence_table->add_field('evidence_data', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $evidence_table->add_field('ai_confidence', XMLDB_TYPE_NUMBER, '5', '2', null, null, null);
+            $evidence_table->add_field('timestamp', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $evidence_table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'active');
+            $evidence_table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $dbman->create_table($evidence_table);
+        }
+
+        $sessions_table = new xmldb_table('block_ai_proctor_sessions');
+        if ($dbman->table_exists($sessions_table)) {
+            $sessionfields = [
+                'session_id' => [XMLDB_TYPE_CHAR, '255', null],
+                'starttime' => [XMLDB_TYPE_INTEGER, '10', null],
+                'endtime' => [XMLDB_TYPE_INTEGER, '10', null],
+                'duration' => [XMLDB_TYPE_INTEGER, '10', null],
+                'violationcount' => [XMLDB_TYPE_INTEGER, '10', '0'],
+                'evidencecount' => [XMLDB_TYPE_INTEGER, '10', '0'],
+                'status' => [XMLDB_TYPE_CHAR, '30', 'active'],
+                'systeminfo' => [XMLDB_TYPE_TEXT, null, null],
+                'finaldata' => [XMLDB_TYPE_TEXT, null, null],
+                'last_activity' => [XMLDB_TYPE_INTEGER, '10', null],
+            ];
+            foreach ($sessionfields as $name => $definition) {
+                $field = new xmldb_field($name, $definition[0], $definition[1], null,
+                    in_array($name, ['session_id', 'starttime', 'violationcount', 'evidencecount', 'status', 'last_activity']) ? XMLDB_NOTNULL : null,
+                    null, $definition[2]);
+                if (!$dbman->field_exists($sessions_table, $field)) {
+                    $dbman->add_field($sessions_table, $field);
+                }
+            }
+        }
+
+        upgrade_block_savepoint(true, 2026012301, 'ai_proctor');
     }
 
     return true;
