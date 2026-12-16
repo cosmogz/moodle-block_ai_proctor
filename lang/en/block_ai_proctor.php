@@ -55,6 +55,16 @@ $string['privacy:metadata:block_ai_proctor:session_id'] = 'Unique identifier lin
 $string['privacy:metadata:block_ai_proctor:evidence_type'] = 'Format of the captured evidence (image, video, audio, etc.).';
 $string['privacy:metadata:block_ai_proctor:file_path'] = 'Server file path where evidence files are stored for administrative review.';
 $string['privacy:metadata:block_ai_proctor:file_size'] = 'Size of the evidence file in bytes for storage management.';
+$string['privacy:metadata:block_ai_proctor:severity'] = 'The severity assigned to a detected violation.';
+$string['privacy:metadata:block_ai_proctor:status'] = 'The review status of the evidence record.';
+$string['privacy:metadata:block_ai_proctor:reviewed_by'] = 'The user ID of the staff member who reviewed the evidence.';
+$string['privacy:metadata:block_ai_proctor:review_notes'] = 'Notes added by staff while reviewing the evidence.';
+$string['privacy:metadata:block_ai_proctor:timereviewed'] = 'When the evidence was reviewed.';
+$string['privacy:metadata:block_ai_proctor:imagedata'] = 'Legacy image evidence or a marker associated with the record.';
+$string['privacy:metadata:block_ai_proctor:message'] = 'The legacy violation message associated with the record.';
+$string['privacy:metadata:block_ai_proctor:evidence_path'] = 'The filename of evidence stored in the plugin evidence directory.';
+$string['privacy:metadata:block_ai_proctor:duration'] = 'The duration of captured video evidence.';
+$string['privacy:metadata:block_ai_proctor:timecreated'] = 'When the evidence record was created.';
 
 $string['privacy:metadata:block_ai_proctor_config'] = 'User-specific configuration settings for AI monitoring behavior and preferences.';
 $string['privacy:metadata:block_ai_proctor_config:userid'] = 'The ID of the user whose monitoring preferences are stored.';
@@ -63,6 +73,8 @@ $string['privacy:metadata:block_ai_proctor_config:setting_name'] = 'The name of 
 $string['privacy:metadata:block_ai_proctor_config:setting_value'] = 'The user-configured value for the monitoring setting.';
 $string['privacy:metadata:block_ai_proctor_config:created_at'] = 'When the configuration setting was first created.';
 $string['privacy:metadata:block_ai_proctor_config:updated_at'] = 'When the configuration setting was last modified.';
+$string['privacy:metadata:block_ai_proctor_config:timecreated'] = 'When the configuration setting was first created.';
+$string['privacy:metadata:block_ai_proctor_config:timemodified'] = 'When the configuration setting was last modified.';
 
 $string['privacy:metadata:block_ai_proctor_sessions'] = 'Complete monitoring session records tracking user behavior throughout exam periods.';
 $string['privacy:metadata:block_ai_proctor_sessions:userid'] = 'The ID of the user whose monitoring session is recorded.';
@@ -75,17 +87,21 @@ $string['privacy:metadata:block_ai_proctor_sessions:evidencecount'] = 'Number of
 $string['privacy:metadata:block_ai_proctor_sessions:systeminfo'] = 'JSON data containing browser, device, and system information for security analysis.';
 $string['privacy:metadata:block_ai_proctor_sessions:status'] = 'Final status of the monitoring session (completed, terminated, suspended, etc.).';
 $string['privacy:metadata:block_ai_proctor_sessions:finaldata'] = 'JSON summary of session metrics, suspicion levels, and final AI analysis results.';
+$string['privacy:metadata:block_ai_proctor_sessions:last_activity'] = 'When the session was last active.';
+$string['privacy:metadata:block_ai_proctor_sessions:session_key'] = 'The legacy identifier for the monitoring session.';
+$string['privacy:metadata:block_ai_proctor_sessions:violation_count'] = 'The legacy count of violations during the session.';
+$string['privacy:metadata:block_ai_proctor_sessions:timestarted'] = 'When the legacy monitoring session began.';
+$string['privacy:metadata:block_ai_proctor_sessions:timeended'] = 'When the legacy monitoring session ended.';
 
-$string['privacy:metadata:mediapipe_ai'] = 'External AI service (Google MediaPipe) processes facial recognition and behavior analysis data.';
-$string['privacy:metadata:mediapipe_ai:facial_landmarks'] = 'Facial landmark coordinates processed by MediaPipe for position and movement analysis.';
-$string['privacy:metadata:mediapipe_ai:behavior_analysis'] = 'AI-generated analysis of user behavior patterns and potential violations.';
-$string['privacy:metadata:mediapipe_ai:processing_timestamp'] = 'When the AI processing of facial data occurred.';
-
-$string['privacy:metadata:core_files'] = 'Evidence files (images and videos) are stored using Moodle\'s file system for security and access control.';
+$string['privacy:metadata:analytics_service'] = 'When analytics is enabled, monitoring telemetry is sent to the AI Proctor analytics service.';
+$string['privacy:metadata:analytics_service:institution_code'] = 'The configured institution code.';
+$string['privacy:metadata:analytics_service:session_id'] = 'An identifier for the monitoring session.';
+$string['privacy:metadata:analytics_service:event_type'] = 'The analytics event type, such as a session start or detected violation.';
+$string['privacy:metadata:analytics_service:timestamp'] = 'When the analytics event was generated.';
+$string['privacy:metadata:analytics_service:data'] = 'Event details, which may include a user hash, course ID, browser and device information, violation details, and session timing.';
 
 $string['privacy:path:evidence'] = 'AI Proctor Evidence Records';
 $string['privacy:path:sessions'] = 'AI Proctor Monitoring Sessions';
 $string['privacy:path:config'] = 'AI Proctor Configuration Settings';
 $string['privacy:path:evidence_files'] = 'Evidence Files';
-$string['privacy:metadata:evidence_file'] = 'Metadata about captured evidence files including violation context and AI analysis results.';
 ?>
