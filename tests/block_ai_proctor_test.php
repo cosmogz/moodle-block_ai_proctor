@@ -251,6 +251,7 @@ class block_ai_proctor_test extends \advanced_testcase {
         $this->assertStringContainsString('FaceLandmarker', $javascript);
         $this->assertStringContainsString('export const init', $javascript);
         $this->assertStringContainsString('@mediapipe/tasks-vision', $javascript);
+        $this->assertStringContainsString('crypto.randomUUID()', $javascript);
         $this->assertStringContainsString('LIMITS', $javascript);
         $this->assertStringContainsString('HEAD_LEFT', $javascript);
         $this->assertStringContainsString('HEAD_RIGHT', $javascript);
