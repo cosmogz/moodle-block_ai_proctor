@@ -122,43 +122,37 @@ class tasks_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $user = $this->getDataGenerator()->create_user();
         
-        // Create very old session data (older than 1 year)
-        $oldSession = (object) [
+        // Create a resolved violation older than 1 year.
+        $oldRecord = (object) [
             'userid' => $user->id,
             'courseid' => $course->id,
-            'session_id' => 'old_session_123',
-            'starttime' => time() - (400 * 24 * 60 * 60), // 400 days ago
-            'endtime' => time() - (400 * 24 * 60 * 60) + 3600,
-            'duration' => 3600,
-            'violationcount' => 2,
-            'status' => 'completed'
+            'violation_type' => 'Old Violation',
+            'timestamp' => time() - (400 * 24 * 60 * 60),
+            'status' => 'reviewed'
         ];
-        $oldSessionId = $DB->insert_record('block_ai_proctor_sessions', $oldSession);
-        
-        // Create recent session data
-        $recentSession = (object) [
+        $oldRecordId = $DB->insert_record('block_ai_proctor', $oldRecord);
+
+        // Create a recent violation.
+        $recentRecord = (object) [
             'userid' => $user->id,
             'courseid' => $course->id,
-            'session_id' => 'recent_session_456',
-            'starttime' => time() - (30 * 24 * 60 * 60), // 30 days ago
-            'endtime' => time() - (30 * 24 * 60 * 60) + 3600,
-            'duration' => 3600,
-            'violationcount' => 1,
-            'status' => 'completed'
+            'violation_type' => 'Recent Violation',
+            'timestamp' => time() - (30 * 24 * 60 * 60),
+            'status' => 'active'
         ];
-        $recentSessionId = $DB->insert_record('block_ai_proctor_sessions', $recentSession);
+        $recentRecordId = $DB->insert_record('block_ai_proctor', $recentRecord);
         
         // Verify data exists
-        $this->assertTrue($DB->record_exists('block_ai_proctor_sessions', ['id' => $oldSessionId]));
-        $this->assertTrue($DB->record_exists('block_ai_proctor_sessions', ['id' => $recentSessionId]));
+        $this->assertTrue($DB->record_exists('block_ai_proctor', ['id' => $oldRecordId]));
+        $this->assertTrue($DB->record_exists('block_ai_proctor', ['id' => $recentRecordId]));
         
         // Run archive task
         $task = new archive_old_data();
         $task->execute();
         
-        // Verify old session was archived/removed but recent session remains
-        $this->assertFalse($DB->record_exists('block_ai_proctor_sessions', ['id' => $oldSessionId]));
-        $this->assertTrue($DB->record_exists('block_ai_proctor_sessions', ['id' => $recentSessionId]));
+        // Verify the old violation was archived/removed but the recent one remains.
+        $this->assertFalse($DB->record_exists('block_ai_proctor', ['id' => $oldRecordId]));
+        $this->assertTrue($DB->record_exists('block_ai_proctor', ['id' => $recentRecordId]));
     }
 
     /**

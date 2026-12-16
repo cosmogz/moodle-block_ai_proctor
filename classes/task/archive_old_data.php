@@ -91,9 +91,9 @@ class archive_old_data extends \core\task\scheduled_task {
         
         // Find old resolved violations
         $resolved_violations = $DB->get_records_select('block_ai_proctor',
-            'timecreated < ? AND (status = ? OR status = ?)',
-            array($cutoff_time, 'dismissed', 'reviewed'),
-            'timecreated ASC');
+            'timestamp < ? AND (status = ? OR status = ?)',
+            [$cutoff_time, 'dismissed', 'reviewed'],
+            'timestamp ASC');
         
         if (empty($resolved_violations)) {
             $this->log_info('No violations found for archival');
@@ -124,7 +124,7 @@ class archive_old_data extends \core\task\scheduled_task {
                     'severity' => $violation->severity,
                     'status' => $violation->status,
                     'reviewed_by' => $violation->reviewed_by,
-                    'timecreated' => $violation->timecreated,
+                    'timestamp' => $violation->timestamp,
                     'timereviewed' => $violation->timereviewed,
                     'archived_at' => time()
                 );
@@ -216,26 +216,26 @@ class archive_old_data extends \core\task\scheduled_task {
         
         // Total monitoring activity
         $report['total_evidence'] = $DB->count_records_select('block_ai_proctor',
-            'timecreated >= ? AND timecreated <= ?', array($year_start, $year_end));
+            'timestamp >= ? AND timestamp <= ?', [$year_start, $year_end]);
         
         // Courses monitored
         $report['courses_monitored'] = $DB->count_records_sql(
             "SELECT COUNT(DISTINCT courseid) FROM {block_ai_proctor} 
-             WHERE timecreated >= ? AND timecreated <= ?",
+             WHERE timestamp >= ? AND timestamp <= ?",
             array($year_start, $year_end)
         );
         
         // Users monitored
         $report['users_monitored'] = $DB->count_records_sql(
             "SELECT COUNT(DISTINCT userid) FROM {block_ai_proctor} 
-             WHERE timecreated >= ? AND timecreated <= ?",
+             WHERE timestamp >= ? AND timestamp <= ?",
             array($year_start, $year_end)
         );
         
         // Violation breakdown by severity
         $report['violations_by_severity'] = $DB->get_records_sql(
             "SELECT severity, COUNT(*) as count FROM {block_ai_proctor} 
-             WHERE timecreated >= ? AND timecreated <= ? 
+             WHERE timestamp >= ? AND timestamp <= ?
              GROUP BY severity",
             array($year_start, $year_end)
         );
@@ -244,7 +244,7 @@ class archive_old_data extends \core\task\scheduled_task {
         $retention_days = get_config('block_ai_proctor', 'evidence_retention_days') ?: 90;
         $retention_cutoff = time() - ($retention_days * 24 * 60 * 60);
         $old_records = $DB->count_records_select('block_ai_proctor',
-            'timecreated < ?', array($retention_cutoff));
+            'timestamp < ?', [$retention_cutoff]);
         
         $report['retention_compliance'] = array(
             'policy_days' => $retention_days,
@@ -257,8 +257,8 @@ class archive_old_data extends \core\task\scheduled_task {
         $config->courseid = 0;
         $config->setting_name = 'annual_compliance_' . date('Y');
         $config->setting_value = json_encode($report);
-        $config->timecreated = time();
-        $config->timemodified = time();
+        $config->created_at = time();
+        $config->updated_at = time();
         
         try {
             $DB->insert_record('block_ai_proctor_config', $config);
@@ -296,8 +296,8 @@ class archive_old_data extends \core\task\scheduled_task {
         $config->courseid = 0;
         $config->setting_name = 'retention_summary_' . date('Y-m');
         $config->setting_value = json_encode($summary);
-        $config->timecreated = time();
-        $config->timemodified = time();
+        $config->created_at = time();
+        $config->updated_at = time();
         
         try {
             $DB->insert_record('block_ai_proctor_config', $config);

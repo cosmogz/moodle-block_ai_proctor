@@ -105,8 +105,8 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         $this->log_info('Starting evidence file cleanup');
         
         // Find old evidence records
-        $old_evidence = $DB->get_records_select('block_ai_proctor', 
-            'timecreated < ?', array($cutoff_time), 'timecreated ASC');
+        $old_evidence = $DB->get_records_select('block_ai_proctor',
+            'timestamp < ?', [$cutoff_time], 'timestamp ASC');
         
         foreach ($old_evidence as $evidence) {
             try {
@@ -191,7 +191,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         
         // Delete old ended sessions
         $deleted = $DB->delete_records_select('block_ai_proctor_sessions', 
-            '(timeended IS NOT NULL AND timeended < ?) OR (last_activity < ? AND status != ?)', 
+            '(endtime IS NOT NULL AND endtime < ?) OR (last_activity < ? AND status != ?)',
             array($cutoff_time, $cutoff_time, 'active'));
         
         $stats['sessions_cleaned'] = $deleted;
@@ -204,7 +204,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         $stale_count = 0;
         foreach ($stale_sessions as $session) {
             $session->status = 'ended';
-            $session->timeended = time();
+            $session->endtime = time();
             if ($DB->update_record('block_ai_proctor_sessions', $session)) {
                 $stale_count++;
             }
@@ -305,16 +305,16 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         $config->courseid = 0; // Global configuration
         $config->setting_name = 'cleanup_report_' . date('Y-m-d', $starttime);
         $config->setting_value = json_encode($report);
-        $config->timecreated = time();
-        $config->timemodified = time();
+        $config->created_at = time();
+        $config->updated_at = time();
         
         try {
             $DB->insert_record('block_ai_proctor_config', $config);
             
             // Keep only last 30 cleanup reports
             $old_reports = $DB->get_records_select('block_ai_proctor_config',
-                'courseid = 0 AND setting_name LIKE ? ORDER BY timecreated DESC',
-                array('cleanup_report_%'));
+                'courseid = 0 AND setting_name LIKE ?',
+                ['cleanup_report_%'], 'created_at DESC');
                 
             if (count($old_reports) > 30) {
                 $to_delete = array_slice($old_reports, 30);

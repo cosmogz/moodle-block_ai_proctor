@@ -41,6 +41,7 @@ class events_test extends \advanced_testcase {
         // Create and trigger event
         $event = evidence_captured::create([
             'context' => $context,
+            'objectid' => 1,
             'userid' => $user->id,
             'other' => [
                 'violation_type' => 'Looking Down',
@@ -76,6 +77,7 @@ class events_test extends \advanced_testcase {
         // Create and trigger event
         $event = violation_detected::create([
             'context' => $context,
+            'objectid' => 1,
             'userid' => $user->id,
             'other' => [
                 'violation_type' => 'Turning Left',
@@ -111,6 +113,7 @@ class events_test extends \advanced_testcase {
         // Create and trigger event
         $event = monitoring_started::create([
             'context' => $context,
+            'objectid' => 1,
             'userid' => $user->id,
             'other' => [
                 'session_id' => 'test_session_789',
@@ -144,6 +147,7 @@ class events_test extends \advanced_testcase {
         // Create and trigger event
         $event = monitoring_ended::create([
             'context' => $context,
+            'objectid' => 1,
             'userid' => $user->id,
             'other' => [
                 'session_id' => 'test_session_end',
@@ -180,6 +184,7 @@ class events_test extends \advanced_testcase {
         // Create and trigger event
         $event = block_viewed::create([
             'context' => $context,
+            'objectid' => 1,
             'userid' => $user->id,
             'other' => [
                 'user_role' => 'student',
@@ -212,6 +217,7 @@ class events_test extends \advanced_testcase {
         // Create and trigger event
         $event = configuration_updated::create([
             'context' => $context,
+            'objectid' => 1,
             'userid' => $user->id,
             'other' => [
                 'setting_name' => 'sensitivity_level',
@@ -245,11 +251,12 @@ class events_test extends \advanced_testcase {
         // Test evidence captured description
         $event = evidence_captured::create([
             'context' => $context,
+            'objectid' => 1,
             'userid' => $user->id,
             'other' => ['violation_type' => 'Looking Down', 'evidence_type' => 'image']
         ]);
         $description = $event->get_description();
-        $this->assertStringContainsString('evidence', $description);
+        $this->assertStringContainsString('Evidence', $description);
         $this->assertStringContainsString('captured', $description);
         
         // Test violation detected description  
