@@ -37,7 +37,7 @@ Feature: AI Proctor Monitoring and Evidence
     When I log in as "student1"
     And I am on "Course 1" course homepage
     Then I should see "camera" in the page
-    And I should see "MediaPipe" in the page
+    And I should see "face" in the page
     And I should see "face" in the page
 
   @block_ai_proctor_progress_indicators

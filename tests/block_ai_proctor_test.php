@@ -146,7 +146,7 @@ class block_ai_proctor_test extends \advanced_testcase {
      * Test content generation for student
      */
     public function test_get_content_for_student() {
-        global $USER, $COURSE;
+        global $USER, $COURSE, $PAGE;
         
         // Create test course and user
         $course = $this->getDataGenerator()->create_course();
@@ -162,7 +162,8 @@ class block_ai_proctor_test extends \advanced_testcase {
         $this->assertNotNull($content);
         $this->assertStringContainsString('ai-shield', $content->text);
         $this->assertStringContainsString('AI Proctor System', $content->text);
-        $this->assertStringContainsString('MediaPipe', $content->text);
+        $this->assertStringNotContainsString('<script', $content->text);
+        $this->assertStringContainsString('block_ai_proctor/proctor', $PAGE->requires->get_end_code());
     }
 
     /**
@@ -189,7 +190,7 @@ class block_ai_proctor_test extends \advanced_testcase {
      * Test JavaScript configuration generation
      */
     public function test_javascript_config_generation() {
-        global $COURSE;
+        global $COURSE, $PAGE;
         
         $course = $this->getDataGenerator()->create_course();
         $student = $this->getDataGenerator()->create_user();
@@ -201,9 +202,11 @@ class block_ai_proctor_test extends \advanced_testcase {
         $block = new \block_ai_proctor();
         $content = $block->get_content();
         
-        $this->assertStringContainsString('course_id: ' . $course->id, $content->text);
-        $this->assertStringContainsString('upload_url:', $content->text);
-        $this->assertStringContainsString('sess_key:', $content->text);
+        $javascript = $PAGE->requires->get_end_code();
+        $this->assertStringContainsString('block_ai_proctor/proctor', $javascript);
+        $this->assertStringContainsString('"course_id":' . $course->id, $javascript);
+        $this->assertStringContainsString('"upload_url":', $javascript);
+        $this->assertStringContainsString('"sess_key":', $javascript);
     }
 
     /**
@@ -223,7 +226,6 @@ class block_ai_proctor_test extends \advanced_testcase {
         $content = $block->get_content();
         
         // Check for security features
-        $this->assertStringContainsString('sesskey()', $content->text);
         $this->assertStringContainsString('click-blocker', $content->text);
         $this->assertStringContainsString('warning-overlay', $content->text);
     }
@@ -245,11 +247,13 @@ class block_ai_proctor_test extends \advanced_testcase {
         $content = $block->get_content();
         
         // Check for AI configuration
-        $this->assertStringContainsString('FaceLandmarker', $content->text);
-        $this->assertStringContainsString('MediaPipe', $content->text);
-        $this->assertStringContainsString('LIMITS', $content->text);
-        $this->assertStringContainsString('HEAD_LEFT', $content->text);
-        $this->assertStringContainsString('HEAD_RIGHT', $content->text);
+        $javascript = file_get_contents(__DIR__ . '/../amd/src/proctor.js');
+        $this->assertStringContainsString('FaceLandmarker', $javascript);
+        $this->assertStringContainsString('export const init', $javascript);
+        $this->assertStringContainsString('@mediapipe/tasks-vision', $javascript);
+        $this->assertStringContainsString('LIMITS', $javascript);
+        $this->assertStringContainsString('HEAD_LEFT', $javascript);
+        $this->assertStringContainsString('HEAD_RIGHT', $javascript);
     }
 
     /**
