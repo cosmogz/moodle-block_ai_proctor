@@ -52,7 +52,7 @@ violation type, evidence path, evidence type, duration, severity, status, timest
 
 ## Security and Privacy
 
-- Evidence is stored securely in Moodle’s `$CFG->dataroot` (not web-accessible)
+- Evidence, archives, and branding images are managed through Moodle’s File API and are not directly web-accessible
 - Session validation, rate limiting, and input sanitization
 - GDPR-compliant privacy provider
 
@@ -67,7 +67,7 @@ Fully compatible with Safe Exam Browser, including progress indicators, error me
 ## Troubleshooting
 
 - Camera not starting: Check browser permissions and close other apps using the camera.
-- Evidence not uploading: Check browser console, PHP error log, folder permissions, and database table.
+- Evidence not uploading: Check browser console, PHP error log, Moodle File API storage, and database table.
 - High false positives: Adjust detection sensitivity in plugin settings.
 
 ## License

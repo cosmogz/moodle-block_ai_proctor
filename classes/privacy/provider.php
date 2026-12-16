@@ -56,6 +56,7 @@ class provider implements
                 'timestamp' => 'privacy:metadata:block_ai_proctor:timestamp',
                 'session_id' => 'privacy:metadata:block_ai_proctor:session_id',
                 'evidence_type' => 'privacy:metadata:block_ai_proctor:evidence_type',
+                'evidence_path' => 'privacy:metadata:block_ai_proctor:evidence_path',
                 'file_path' => 'privacy:metadata:block_ai_proctor:file_path',
                 'file_size' => 'privacy:metadata:block_ai_proctor:file_size'
             ],
@@ -245,7 +246,7 @@ class provider implements
                     'ip_address' => $record->ip_address,
                     'user_agent' => $record->user_agent,
                     'file_size' => $record->file_size ? format_float($record->file_size / 1024, 2) . ' KB' : 'N/A',
-                    'has_evidence_file' => !empty($record->file_path) ? 'Yes' : 'No'
+                    'has_evidence_file' => \block_ai_proctor\local\file_manager::get_evidence_file($record) ? 'Yes' : 'No'
                 ];
             }
 
@@ -321,24 +322,24 @@ class provider implements
     private static function export_evidence_files(int $userid, int $courseid, \context_course $context) {
         global $DB;
 
-        // Get evidence records with file paths
-        $evidence_files = $DB->get_records_select(
+        // Get evidence records with File API files.
+        $evidence_files = $DB->get_records(
             'block_ai_proctor',
-            'userid = :userid AND courseid = :courseid AND file_path IS NOT NULL AND file_path != \'\'',
             ['userid' => $userid, 'courseid' => $courseid],
             'timestamp DESC'
         );
 
         foreach ($evidence_files as $evidence) {
-            if (!empty($evidence->file_path) && file_exists($evidence->file_path)) {
-                $filename = basename($evidence->file_path);
+            $file = \block_ai_proctor\local\file_manager::get_evidence_file($evidence);
+            if ($file) {
+                $filename = $file->get_filename();
                 $filepath = [
                     get_string('privacy:path:evidence_files', 'block_ai_proctor'),
                     $evidence->violation_type . '_' . date('Y-m-d_H-i-s', $evidence->timestamp)
                 ];
 
                 // Export the actual file
-                writer::with_context($context)->export_file($filepath, $evidence->file_path);
+                writer::with_context($context)->export_file($filepath, $file);
 
                 // Export metadata about the file
                 $file_metadata = [
@@ -346,7 +347,7 @@ class provider implements
                     'violation_type' => $evidence->violation_type,
                     'evidence_type' => $evidence->evidence_type,
                     'capture_timestamp' => transform::datetime($evidence->timestamp),
-                    'file_size' => format_float($evidence->file_size / 1024, 2) . ' KB',
+                    'file_size' => format_float($file->get_filesize() / 1024, 2) . ' KB',
                     'ai_confidence' => $evidence->ai_confidence . '%',
                     'session_id' => $evidence->session_id
                 ];
@@ -422,9 +423,7 @@ class provider implements
                 );
 
                 foreach ($evidence_records as $record) {
-                    if (!empty($record->file_path) && file_exists($record->file_path)) {
-                        unlink($record->file_path);
-                    }
+                    \block_ai_proctor\local\file_manager::delete_record_files($record);
                 }
 
                 // Delete database records
@@ -454,9 +453,7 @@ class provider implements
         // Delete evidence files first
         $evidence_records = $DB->get_records('block_ai_proctor', ['courseid' => $courseid]);
         foreach ($evidence_records as $record) {
-            if (!empty($record->file_path) && file_exists($record->file_path)) {
-                unlink($record->file_path);
-            }
+            \block_ai_proctor\local\file_manager::delete_record_files($record);
         }
 
         // Delete database records
@@ -479,9 +476,7 @@ class provider implements
             ['userid' => $userid, 'courseid' => $courseid]);
         
         foreach ($evidence_records as $record) {
-            if (!empty($record->file_path) && file_exists($record->file_path)) {
-                unlink($record->file_path);
-            }
+            \block_ai_proctor\local\file_manager::delete_record_files($record);
         }
 
         // Delete database records

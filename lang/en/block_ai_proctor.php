@@ -54,6 +54,7 @@ $string['privacy:metadata:block_ai_proctor:timestamp'] = 'The exact time when th
 $string['privacy:metadata:block_ai_proctor:session_id'] = 'Unique identifier linking evidence to a specific monitoring session.';
 $string['privacy:metadata:block_ai_proctor:evidence_type'] = 'Format of the captured evidence (image, video, audio, etc.).';
 $string['privacy:metadata:block_ai_proctor:file_path'] = 'Server file path where evidence files are stored for administrative review.';
+$string['privacy:metadata:block_ai_proctor:evidence_path'] = 'Filename of evidence stored using Moodle’s File API.';
 $string['privacy:metadata:block_ai_proctor:file_size'] = 'Size of the evidence file in bytes for storage management.';
 
 $string['privacy:metadata:block_ai_proctor_config'] = 'User-specific configuration settings for AI monitoring behavior and preferences.';

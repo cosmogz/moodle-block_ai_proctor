@@ -85,8 +85,12 @@ class branding_manager {
         
         // Logo styling
         if (!empty($branding['logo_url'])) {
+            $logourl = $branding['logo_url'];
+            if (strpos($logourl, 'institution_') === 0) {
+                $logourl = \block_ai_proctor\local\file_manager::get_branding_logo_url($institutionid);
+            }
             $css .= ".brand-logo {\n";
-            $css .= "  background-image: url('{$branding['logo_url']}');\n";
+            $css .= "  background-image: url('{$logourl}');\n";
             $css .= "  background-size: contain;\n";
             $css .= "  background-repeat: no-repeat;\n";
             $css .= "}\n\n";
@@ -127,20 +131,8 @@ class branding_manager {
      * Save logo file
      */
     private static function save_logo($institutionid, $logo_data) {
-        global $CFG;
-        
-        $upload_dir = $CFG->dataroot . '/aiproctor/logos/';
-        
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0777, true);
-        }
-        
-        $filename = "institution_{$institutionid}_" . time() . ".png";
-        $filepath = $upload_dir . $filename;
-        
-        file_put_contents($filepath, $logo_data);
-        
-        return "/aiproctor/logos/{$filename}";
+        \block_ai_proctor\local\file_manager::save_branding_logo($institutionid, $logo_data);
+        return "institution_{$institutionid}.png";
     }
     
     /**

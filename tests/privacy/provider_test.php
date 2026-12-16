@@ -158,7 +158,14 @@ class provider_test extends provider_testcase {
             'ip_address' => '192.168.1.1',
             'user_agent' => 'Mozilla/5.0 Test Browser'
         ];
-        $DB->insert_record('block_ai_proctor', $evidenceRecord);
+        $evidenceid = $DB->insert_record('block_ai_proctor', $evidenceRecord);
+        \block_ai_proctor\local\file_manager::save_evidence(
+            $course->id,
+            $evidenceid,
+            'privacy-evidence.png',
+            'evidence-data'
+        );
+        $DB->set_field('block_ai_proctor', 'evidence_path', 'privacy-evidence.png', ['id' => $evidenceid]);
         
         // Create test session data
         $sessionRecord = (object) [
@@ -203,6 +210,13 @@ class provider_test extends provider_testcase {
             'timestamp' => time()
         ];
         $evidenceId = $DB->insert_record('block_ai_proctor', $record);
+        \block_ai_proctor\local\file_manager::save_evidence(
+            $course->id,
+            $evidenceId,
+            'privacy-evidence.png',
+            'evidence-data'
+        );
+        $DB->set_field('block_ai_proctor', 'evidence_path', 'privacy-evidence.png', ['id' => $evidenceId]);
         
         // Verify data exists
         $this->assertTrue($DB->record_exists('block_ai_proctor', ['id' => $evidenceId]));
@@ -213,6 +227,10 @@ class provider_test extends provider_testcase {
         
         // Verify data was deleted
         $this->assertFalse($DB->record_exists('block_ai_proctor', ['id' => $evidenceId]));
+        $this->assertFalse(\block_ai_proctor\local\file_manager::get_evidence_file((object)[
+            'id' => $evidenceId,
+            'courseid' => $course->id,
+        ]));
     }
 
     /**
