@@ -32,7 +32,7 @@ try {
 } catch (Exception $e) {
     debug_log("Session key validation failed: " . $e->getMessage());
     http_response_code(403);
-    echo json_encode(['error' => 'Invalid session - page may have expired. Please refresh.', 'code' => 'INVALID_SESSKEY']);
+    echo json_encode(['error' => get_string('invalidsessionmessage', 'block_ai_proctor'), 'code' => 'INVALID_SESSKEY']);
     exit;
 }
 
@@ -44,7 +44,7 @@ $min_interval = get_config('block_ai_proctor', 'upload_cooldown') ?: 2;
 if ((time() - $last_upload_time) < $min_interval) {
     debug_log("Rate limit exceeded for user " . $USER->id);
     http_response_code(429);
-    echo json_encode(['error' => 'Rate limit exceeded', 'retry_after' => $min_interval, 'code' => 'RATE_LIMIT']);
+    echo json_encode(['error' => get_string('ratelimitmessage', 'block_ai_proctor'), 'retry_after' => $min_interval, 'code' => 'RATE_LIMIT']);
     exit;
 }
 
@@ -60,14 +60,14 @@ $json_error = json_last_error();
 if ($json_error !== JSON_ERROR_NONE) {
     debug_log("JSON decode error: " . json_last_error_msg());
     http_response_code(400);
-    echo json_encode(['error' => 'Invalid JSON data: ' . json_last_error_msg(), 'code' => 'JSON_ERROR']);
+    echo json_encode(['error' => get_string('invalidjsonmessage', 'block_ai_proctor', json_last_error_msg()), 'code' => 'JSON_ERROR']);
     exit;
 }
 
 if (!$data || !isset($data['courseid']) || !isset($data['sesskey']) || !isset($data['batch_data'])) {
     debug_log("Missing required fields in request");
     http_response_code(400);
-    echo json_encode(['error' => 'Missing required fields (courseid, sesskey, batch_data)', 'code' => 'MISSING_FIELDS']);
+    echo json_encode(['error' => get_string('missingfieldsmessage', 'block_ai_proctor'), 'code' => 'MISSING_FIELDS']);
     exit;
 }
 
@@ -80,7 +80,7 @@ debug_log("Processing request for course {$courseid}, sesskey validation...");
 if ($sesskey_sent !== sesskey()) {
     debug_log("Session key mismatch. Sent: {$sesskey_sent}, Expected: " . sesskey());
     http_response_code(403);
-    echo json_encode(['error' => 'Session key mismatch - please refresh page', 'code' => 'SESSKEY_MISMATCH']);
+    echo json_encode(['error' => get_string('sesskeymismatchmessage', 'block_ai_proctor'), 'code' => 'SESSKEY_MISMATCH']);
     exit;
 }
 
@@ -89,7 +89,7 @@ $context = context_course::instance($courseid);
 if (!is_enrolled($context, $USER)) {
     debug_log("User {$USER->id} not enrolled in course {$courseid}");
     http_response_code(403);
-    echo json_encode(['error' => 'Not enrolled in course', 'code' => 'NOT_ENROLLED']);
+    echo json_encode(['error' => get_string('notenrolledmessage', 'block_ai_proctor'), 'code' => 'NOT_ENROLLED']);
     exit;
 }
 
@@ -103,7 +103,7 @@ $banned = $DB->get_record('block_ai_proctor', [
 if ($banned) {
     debug_log("User {$USER->id} is banned from course {$courseid}");
     http_response_code(403);
-    echo json_encode(['error' => 'Access denied - Account suspended for this course', 'code' => 'USER_BANNED']);
+    echo json_encode(['error' => get_string('userbannedmessage', 'block_ai_proctor'), 'code' => 'USER_BANNED']);
     exit;
 }
 
@@ -114,7 +114,7 @@ if (!file_exists($evidence_folder)) {
     if (!mkdir($evidence_folder, 0755, true)) {
         debug_log("Failed to create evidence folder");
         http_response_code(500);
-        echo json_encode(['error' => 'Storage initialization failed', 'code' => 'STORAGE_INIT_FAILED']);
+        echo json_encode(['error' => get_string('storageinitializationfailed', 'block_ai_proctor'), 'code' => 'STORAGE_INIT_FAILED']);
         exit;
     }
 }
@@ -148,7 +148,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
             $video_size = strlen($video_data);
             
             if ($video_size > $max_size) {
-                $error_msg = "Video too large: " . round($video_size / 1024 / 1024, 2) . "MB";
+                $error_msg = get_string('videotoobigmessage', 'block_ai_proctor', round($video_size / 1024 / 1024, 2));
                 debug_log($error_msg);
                 $errors[] = $error_msg;
                 continue;
@@ -161,7 +161,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 
                 if ($video_binary === false) {
                     debug_log("Invalid video encoding");
-                    $errors[] = "Invalid video encoding";
+                    $errors[] = get_string('invalidvideoencodingmessage', 'block_ai_proctor');
                     continue;
                 }
                 
@@ -170,7 +170,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 
                 if (file_put_contents($filepath, $video_binary) === false) {
                     debug_log("Failed to save video file");
-                    $errors[] = "Failed to save video";
+                    $errors[] = get_string('failedsavevideomessage', 'block_ai_proctor');
                     continue;
                 }
                 
@@ -214,7 +214,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 debug_log("Database record inserted successfully");
             } catch (dml_exception $e) {
                 debug_log("Database error: " . $e->getMessage());
-                $errors[] = "Database error: " . $e->getMessage();
+                $errors[] = get_string('databaseerrormessage', 'block_ai_proctor', $e->getMessage());
             }
         }
         
@@ -247,81 +247,3 @@ function determineSeverity($violation_type) {
     }
     return 'low';
 }
-?>
-                continue;
-            }
-            
-            // Extract base64 data
-            if (preg_match('/^data:video\/(\w+);base64,(.*)$/', $video_data, $matches)) {
-                $video_base64 = $matches[2];
-                $video_binary = base64_decode($video_base64);
-                
-                if ($video_binary === false) {
-                    $errors[] = "Invalid video encoding";
-                    continue;
-                }
-                
-                $filename = 'v_' . $courseid . '_' . $USER->id . '_' . time() . '_' . uniqid() . '.webm';
-                $filepath = $evidence_folder . $filename;
-                
-                if (file_put_contents($filepath, $video_binary) === false) {
-                    $errors[] = "Failed to save video";
-                    continue;
-                }
-                
-                $record->evidence_path = $filename;
-                $record->evidence_type = 'video';
-                $record->duration = isset($evidence['duration']) ? intval($evidence['duration']) : 5;
-            }
-            
-        } elseif (isset($evidence['image'])) {
-            // Handle image evidence
-            if (preg_match('/^data:image\/(\w+);base64,(.*)$/', $evidence['image'], $matches)) {
-                $image_type = $matches[1];
-                $image_base64 = $matches[2];
-                $image_binary = base64_decode($image_base64);
-                
-                if ($image_binary === false) {
-                    continue;
-                }
-                
-                $filename = 'i_' . $courseid . '_' . $USER->id . '_' . time() . '_' . uniqid() . '.' . $image_type;
-                $filepath = $evidence_folder . $filename;
-                
-                if (file_put_contents($filepath, $image_binary) !== false) {
-                    $record->evidence_path = $filename;
-                    $record->evidence_type = 'image';
-                }
-            }
-        }
-        
-        if (isset($record->evidence_path)) {
-            $DB->insert_record('block_ai_proctor', $record);
-            $uploaded_count++;
-        }
-        
-    } catch (Exception $e) {
-        $errors[] = $e->getMessage();
-    }
-}
-
-http_response_code(200);
-echo json_encode([
-    'success' => true,
-    'uploaded' => $uploaded_count,
-    'errors' => $errors
-]);
-
-function determineSeverity($violation_type) {
-    $high = ['No Face', 'Talking', 'Multiple'];
-    $medium = ['Looking Down', 'Turning'];
-    
-    foreach ($high as $type) {
-        if (stripos($violation_type, $type) !== false) return 'high';
-    }
-    foreach ($medium as $type) {
-        if (stripos($violation_type, $type) !== false) return 'medium';
-    }
-    return 'low';
-}
-?>

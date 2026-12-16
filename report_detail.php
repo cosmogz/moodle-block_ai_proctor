@@ -16,22 +16,23 @@ require_capability('moodle/grade:viewall', $context);
 // 3. SETUP PAGE
 $PAGE->set_url(new moodle_url('/blocks/ai_proctor/report_detail.php', ['courseid'=>$courseid, 'userid'=>$userid]));
 $PAGE->set_context($context);
-$PAGE->set_title('Evidence Detail');
-$PAGE->set_heading('🕵️ Evidence Detail');
+$PAGE->set_title(get_string('evidencedetail', 'block_ai_proctor'));
+$PAGE->set_heading(get_string('evidenceheading', 'block_ai_proctor'));
 $PAGE->set_pagelayout('popup'); 
 
 echo $OUTPUT->header();
 
 // 4. DISPLAY HEADER
 $user = $DB->get_record('user', ['id' => $userid]);
-echo "<h3>Evidence for: " . fullname($user) . "</h3>";
-echo "<a href='report.php?courseid=$courseid' class='btn btn-secondary mb-3'>⬅️ Back to Dashboard</a>";
+echo '<h3>' . s(get_string('evidencefor', 'block_ai_proctor', fullname($user))) . '</h3>';
+echo '<a href="report.php?courseid=' . $courseid . '" class="btn btn-secondary mb-3">' .
+    get_string('backtodashboard', 'block_ai_proctor') . '</a>';
 
 // 5. GET EVIDENCE RECORDS
 $records = $DB->get_records('block_ai_proctor', ['courseid' => $courseid, 'userid' => $userid], 'timecreated DESC');
 
 if (!$records) {
-    echo "<div class='alert alert-success'>No violations found for this student.</div>";
+    echo "<div class='alert alert-success'>" . get_string('noviolationsfound', 'block_ai_proctor') . '</div>';
 } else {
     echo "<div class='row'>";
     foreach ($records as $r) {

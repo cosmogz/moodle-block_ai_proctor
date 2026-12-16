@@ -101,6 +101,46 @@ class block_ai_proctor_test extends \advanced_testcase {
     }
 
     /**
+     * Test user-facing language strings are available.
+     */
+    public function test_user_facing_strings_exist() {
+        $strings = [
+            'settings',
+            'enableproctoring',
+            'enableproctoring_help',
+            'commandcenter',
+            'proctorcommandcenter',
+            'realtimemonitoringdescription',
+            'studentsmonitored',
+            'highrisk',
+            'totalviolations',
+            'riskleaderboard',
+            'nomonitoringdata',
+            'violationscount',
+            'lasttime',
+            'viewevidence',
+            'disqualify',
+            'confirmdisqualify',
+            'studentdisqualified',
+            'evidencedetail',
+            'evidenceheading',
+            'evidencefor',
+            'backtodashboard',
+            'noviolationsfound',
+            'insecurebrowserwarning',
+            'faceleft',
+            'invalidsessionmessage',
+            'ratelimitmessage',
+            'accessdenied',
+            'imagenotfound',
+        ];
+
+        foreach ($strings as $string) {
+            $this->assertNotEmpty(get_string($string, 'block_ai_proctor'), $string);
+        }
+    }
+
+    /**
      * Test content generation for site course
      */
     public function test_get_content_site_course() {
