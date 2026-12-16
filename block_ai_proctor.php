@@ -18,7 +18,8 @@
  * Block definition for AI Proctor.
  *
  * @package    block_ai_proctor
- * @copyright  2026 Your Name
+ * @copyright  2026 Medwax Corporation Africa Ltd.
+ * @author     Medwax Corporation Africa Ltd.
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
