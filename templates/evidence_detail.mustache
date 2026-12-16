@@ -1,0 +1,24 @@
+<h3>{{#str}} evidencefor, block_ai_proctor, {{studentname}} {{/str}}</h3>
+<a href="{{backurl}}" class="btn btn-secondary mb-3">{{#str}} backtodashboard, block_ai_proctor {{/str}}</a>
+
+{{^has_evidence}}
+    <div class="alert alert-success">{{#str}} noviolationsfound, block_ai_proctor {{/str}}</div>
+{{/has_evidence}}
+
+{{#has_evidence}}
+    <div class="row">
+        {{#evidence}}
+            <div class="col-md-3 mb-4">
+                <div class="card shadow-sm">
+                    <a href="{{imageurl}}" target="_blank" rel="noopener noreferrer">
+                        <img src="{{imageurl}}" class="card-img-top" alt="{{message}}" style="height:160px; object-fit:cover; border-bottom:1px solid #eee;">
+                    </a>
+                    <div class="card-body p-2 text-center">
+                        <strong class="{{messageclass}}">{{message}}</strong><br>
+                        <small class="text-muted">{{time}}</small>
+                    </div>
+                </div>
+            </div>
+        {{/evidence}}
+    </div>
+{{/has_evidence}}

@@ -2,6 +2,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['pluginname'] = 'AI Proctor';
+$string['evidencefor'] = 'Evidence for: {$a}';
+$string['backtodashboard'] = '⬅️ Back to Dashboard';
+$string['noviolationsfound'] = 'No violations found for this student.';
 $string['ai_proctor'] = 'AI Proctor';
 $string['ai_proctor:addinstance'] = 'Add AI Proctor Block';
 $string['ai_proctor:myaddinstance'] = 'Add AI Proctor to My Moodle';
