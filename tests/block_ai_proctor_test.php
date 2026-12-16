@@ -123,9 +123,16 @@ class block_ai_proctor_test extends \advanced_testcase {
             'confirmdisqualify',
             'studentdisqualified',
             'evidencedetail',
+            'evidenceheading',
             'evidencefor',
             'backtodashboard',
             'noviolationsfound',
+            'insecurebrowserwarning',
+            'faceleft',
+            'invalidsessionmessage',
+            'ratelimitmessage',
+            'accessdenied',
+            'imagenotfound',
         ];
 
         foreach ($strings as $string) {

@@ -17,14 +17,14 @@ require_capability('moodle/grade:viewall', $context);
 $PAGE->set_url(new moodle_url('/blocks/ai_proctor/report_detail.php', ['courseid'=>$courseid, 'userid'=>$userid]));
 $PAGE->set_context($context);
 $PAGE->set_title(get_string('evidencedetail', 'block_ai_proctor'));
-$PAGE->set_heading(get_string('evidencedetail', 'block_ai_proctor'));
+$PAGE->set_heading(get_string('evidenceheading', 'block_ai_proctor'));
 $PAGE->set_pagelayout('popup'); 
 
 echo $OUTPUT->header();
 
 // 4. DISPLAY HEADER
 $user = $DB->get_record('user', ['id' => $userid]);
-echo '<h3>' . get_string('evidencefor', 'block_ai_proctor', fullname($user)) . '</h3>';
+echo '<h3>' . s(get_string('evidencefor', 'block_ai_proctor', fullname($user))) . '</h3>';
 echo '<a href="report.php?courseid=' . $courseid . '" class="btn btn-secondary mb-3">' .
     get_string('backtodashboard', 'block_ai_proctor') . '</a>';
 
