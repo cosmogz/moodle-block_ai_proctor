@@ -11,6 +11,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+namespace block_ai_proctor\task;
+
 defined('MOODLE_INTERNAL') || die();
 
 /**
@@ -70,7 +72,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
             // 5. Generate cleanup report
             $this->generate_cleanup_report($starttime, $stats);
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $stats['errors'][] = 'Critical error: ' . $e->getMessage();
             $this->log_error('Cleanup task failed: ' . $e->getMessage());
         }
@@ -128,7 +130,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
                     $stats['errors'][] = "Failed to delete evidence record ID: {$evidence->id}";
                 }
                 
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 $stats['errors'][] = "Error processing evidence ID {$evidence->id}: {$e->getMessage()}";
             }
         }
@@ -271,7 +273,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
                 $this->log_info('Database table statistics updated');
             }
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $stats['errors'][] = "Database optimization error: {$e->getMessage()}";
         }
     }
@@ -321,7 +323,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
                 }
             }
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $this->log_error('Failed to save cleanup report: ' . $e->getMessage());
         }
     }

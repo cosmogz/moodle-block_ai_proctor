@@ -10,6 +10,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+namespace block_ai_proctor\task;
+
 defined('MOODLE_INTERNAL') || die();
 
 /**
@@ -51,7 +53,7 @@ class generate_reports extends \core\task\scheduled_task {
             $duration = time() - $starttime;
             $this->log_info("Report generation completed in {$duration} seconds");
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $this->log_error('Report generation failed: ' . $e->getMessage());
         }
         
@@ -247,7 +249,7 @@ class generate_reports extends \core\task\scheduled_task {
                 $this->log_info('Cleaned up ' . count($to_delete) . ' old weekly reports');
             }
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $this->log_error('Failed to save weekly report: ' . $e->getMessage());
         }
     }

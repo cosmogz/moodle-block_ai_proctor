@@ -10,6 +10,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+namespace block_ai_proctor\task;
+
 defined('MOODLE_INTERNAL') || die();
 
 /**
@@ -68,7 +70,7 @@ class archive_old_data extends \core\task\scheduled_task {
             $this->log_info(sprintf('Data archiving completed in %d seconds. Archived: %d records, compressed: %d files',
                 $duration, $stats['records_archived'], $stats['files_compressed']));
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $this->log_error('Data archiving failed: ' . $e->getMessage());
             $stats['errors'][] = 'Critical error: ' . $e->getMessage();
         }
@@ -132,7 +134,7 @@ class archive_old_data extends \core\task\scheduled_task {
                     $stats['records_archived']++;
                 }
                 
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 $stats['errors'][] = "Failed to archive violation {$violation->id}: {$e->getMessage()}";
             }
         }
@@ -181,7 +183,7 @@ class archive_old_data extends \core\task\scheduled_task {
                 $file->delete();
                 $stats['files_compressed']++;
                 $stats['space_saved'] += $originalsize - $compressedsize;
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 $stats['errors'][] = "Error compressing {$file->get_filename()}: {$e->getMessage()}";
             }
         }
@@ -262,7 +264,7 @@ class archive_old_data extends \core\task\scheduled_task {
             $DB->insert_record('block_ai_proctor_config', $config);
             $stats['reports_generated']++;
             $this->log_info('Annual compliance report generated successfully');
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $stats['errors'][] = 'Failed to save annual report: ' . $e->getMessage();
         }
     }
@@ -300,7 +302,7 @@ class archive_old_data extends \core\task\scheduled_task {
         try {
             $DB->insert_record('block_ai_proctor_config', $config);
             $this->log_info('Data retention summary created');
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $stats['errors'][] = 'Failed to save retention summary: ' . $e->getMessage();
         }
     }
