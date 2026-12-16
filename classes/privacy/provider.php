@@ -265,8 +265,8 @@ class provider implements
         if (!empty($session_data)) {
             $data = [];
             foreach ($session_data as $record) {
-                $systeminfo = json_decode($record->systeminfo, true) ?: [];
-                $finaldata = json_decode($record->finaldata, true) ?: [];
+                $systeminfo = json_decode($record->systeminfo ?? '', true) ?: [];
+                $finaldata = json_decode($record->finaldata ?? '', true) ?: [];
                 
                 $data[] = [
                     'session_id' => $record->id,

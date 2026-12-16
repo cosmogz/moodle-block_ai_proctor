@@ -95,13 +95,15 @@ final class security_test extends \advanced_testcase {
 
         // Test as teacher.
         $this->setUser($this->teacher);
-        $content = $block->get_content();
+        $teacherblock = new \block_ai_proctor();
+        $content = $teacherblock->get_content();
         $this->assertNotNull($content);
         $this->assertStringContainsString(get_string('commandcentershort', 'block_ai_proctor'), $content->text);
 
         // Test as guest.
         $this->setGuestUser();
-        $content = $block->get_content();
+        $guestblock = new \block_ai_proctor();
+        $content = $guestblock->get_content();
         $this->assertNull($content);
     }
 

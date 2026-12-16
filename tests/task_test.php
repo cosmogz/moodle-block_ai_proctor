@@ -64,7 +64,7 @@ class tasks_test extends \advanced_testcase {
         
         // Run cleanup task
         $task = new cleanup_old_evidence();
-        $task->execute();
+        $this->execute_task($task);
         
         // Verify old evidence was cleaned up but recent evidence remains
         $this->assertFalse($DB->record_exists('block_ai_proctor', ['id' => $oldId]));
@@ -106,7 +106,7 @@ class tasks_test extends \advanced_testcase {
         
         // Test that task can execute without errors
         try {
-            $task->execute();
+            $this->execute_task($task);
             $this->assertTrue(true); // If we get here, task executed successfully
         } catch (\Exception $e) {
             $this->fail('Report generation task failed: ' . $e->getMessage());
@@ -148,7 +148,7 @@ class tasks_test extends \advanced_testcase {
         
         // Run archive task
         $task = new archive_old_data();
-        $task->execute();
+        $this->execute_task($task);
         
         // Verify the old violation was archived/removed but the recent one remains.
         $this->assertFalse($DB->record_exists('block_ai_proctor', ['id' => $oldRecordId]));
@@ -197,7 +197,7 @@ class tasks_test extends \advanced_testcase {
         
         // Run cleanup task
         $task = new cleanup_old_evidence();
-        $task->execute();
+        $this->execute_task($task);
         
         // Verify record was removed
         $this->assertFalse($DB->record_exists('block_ai_proctor', ['id' => $recordId]));
@@ -232,11 +232,7 @@ class tasks_test extends \advanced_testcase {
         
         // Run report generation
         $task = new generate_reports();
-        
-        // Capture any output during task execution
-        ob_start();
-        $task->execute();
-        $output = ob_get_clean();
+        $this->execute_task($task);
         
         // Task should execute without throwing exceptions
         $this->assertTrue(true);
@@ -249,7 +245,7 @@ class tasks_test extends \advanced_testcase {
         // Test cleanup with no data
         $cleanupTask = new cleanup_old_evidence();
         try {
-            $cleanupTask->execute();
+            $this->execute_task($cleanupTask);
             $this->assertTrue(true);
         } catch (\Exception $e) {
             $this->fail('Cleanup task failed with empty database: ' . $e->getMessage());
@@ -258,7 +254,7 @@ class tasks_test extends \advanced_testcase {
         // Test reports with no data
         $reportsTask = new generate_reports();
         try {
-            $reportsTask->execute();
+            $this->execute_task($reportsTask);
             $this->assertTrue(true);
         } catch (\Exception $e) {
             $this->fail('Reports task failed with empty database: ' . $e->getMessage());
@@ -267,10 +263,24 @@ class tasks_test extends \advanced_testcase {
         // Test archive with no data
         $archiveTask = new archive_old_data();
         try {
-            $archiveTask->execute();
+            $this->execute_task($archiveTask);
             $this->assertTrue(true);
         } catch (\Exception $e) {
             $this->fail('Archive task failed with empty database: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Run a scheduled task without leaking its CLI output into PHPUnit.
+     *
+     * @param \core\task\scheduled_task $task Task to run.
+     */
+    private function execute_task(\core\task\scheduled_task $task): void {
+        ob_start();
+        try {
+            $task->execute();
+        } finally {
+            ob_end_clean();
         }
     }
 }
