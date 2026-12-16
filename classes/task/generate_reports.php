@@ -10,9 +10,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
+namespace block_ai_proctor\task;
 
-require_once($CFG->dirroot . '/admin/tool/task/classes/scheduled_task.php');
+defined('MOODLE_INTERNAL') || die();
 
 /**
  * Scheduled task for generating AI Proctor reports
@@ -53,7 +53,7 @@ class generate_reports extends \core\task\scheduled_task {
             $duration = time() - $starttime;
             $this->log_info("Report generation completed in {$duration} seconds");
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $this->log_error('Report generation failed: ' . $e->getMessage());
         }
         
@@ -230,7 +230,7 @@ class generate_reports extends \core\task\scheduled_task {
             'compliance_report' => $compliance_report
         );
         
-        $config = new stdClass();
+        $config = new \stdClass();
         $config->courseid = 0;
         $config->setting_name = 'weekly_report_' . date('Y-W');
         $config->setting_value = json_encode($report);
@@ -254,7 +254,7 @@ class generate_reports extends \core\task\scheduled_task {
                 $this->log_info('Cleaned up ' . count($to_delete) . ' old weekly reports');
             }
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $this->log_error('Failed to save weekly report: ' . $e->getMessage());
         }
     }

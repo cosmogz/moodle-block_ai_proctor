@@ -11,9 +11,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
+namespace block_ai_proctor\task;
 
-require_once($CFG->dirroot . '/admin/tool/task/classes/scheduled_task.php');
+defined('MOODLE_INTERNAL') || die();
 
 /**
  * Scheduled task for cleaning up old AI Proctor evidence
@@ -72,7 +72,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
             // 5. Generate cleanup report
             $this->generate_cleanup_report($starttime, $stats);
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $stats['errors'][] = 'Critical error: ' . $e->getMessage();
             $this->log_error('Cleanup task failed: ' . $e->getMessage());
         }
@@ -140,7 +140,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
                     $stats['errors'][] = "Failed to delete evidence record ID: {$evidence->id}";
                 }
                 
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 $stats['errors'][] = "Error processing evidence ID {$evidence->id}: {$e->getMessage()}";
             }
         }
@@ -298,7 +298,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
                 $this->log_info('Database table statistics updated');
             }
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $stats['errors'][] = "Database optimization error: {$e->getMessage()}";
         }
     }
@@ -326,7 +326,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         );
         
         // Store report as configuration record
-        $config = new stdClass();
+        $config = new \stdClass();
         $config->courseid = 0; // Global configuration
         $config->setting_name = 'cleanup_report_' . date('Y-m-d', $starttime);
         $config->setting_value = json_encode($report);
@@ -348,7 +348,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
                 }
             }
             
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $this->log_error('Failed to save cleanup report: ' . $e->getMessage());
         }
     }
