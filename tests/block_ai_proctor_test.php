@@ -13,6 +13,7 @@ namespace block_ai_proctor;
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
+require_once($CFG->dirroot . '/blocks/moodleblock.class.php');
 require_once($CFG->dirroot . '/blocks/ai_proctor/block_ai_proctor.php');
 
 /**

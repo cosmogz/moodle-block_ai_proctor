@@ -1,5 +1,13 @@
 <?php
 /**
+ * Tests for the AI Proctor file manager.
+ *
+ * @package    block_ai_proctor
+ * @copyright  2025 Medwax Corporation Africa Ltd.
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
  * Tests for AI Proctor Moodle File API integration.
  *
  * @package    block_ai_proctor
