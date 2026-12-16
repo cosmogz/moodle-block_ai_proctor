@@ -131,6 +131,7 @@ class tasks_test extends \advanced_testcase {
             'endtime' => time() - (400 * 24 * 60 * 60) + 3600,
             'duration' => 3600,
             'violationcount' => 2,
+            'last_activity' => time() - (400 * 24 * 60 * 60) + 3600,
             'status' => 'completed'
         ];
         $oldSessionId = $DB->insert_record('block_ai_proctor_sessions', $oldSession);
@@ -144,6 +145,7 @@ class tasks_test extends \advanced_testcase {
             'endtime' => time() - (30 * 24 * 60 * 60) + 3600,
             'duration' => 3600,
             'violationcount' => 1,
+            'last_activity' => time() - (30 * 24 * 60 * 60) + 3600,
             'status' => 'completed'
         ];
         $recentSessionId = $DB->insert_record('block_ai_proctor_sessions', $recentSession);

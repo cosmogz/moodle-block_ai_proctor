@@ -163,7 +163,7 @@ class block_ai_proctor_test extends \advanced_testcase {
         $this->assertNotNull($content);
         $this->assertStringContainsString('ai-shield', $content->text);
         $this->assertStringContainsString('AI Proctor System', $content->text);
-        $this->assertStringContainsString('MediaPipe', $content->text);
+        $this->assertStringContainsString('@mediapipe', $content->text);
     }
 
     /**
@@ -224,7 +224,7 @@ class block_ai_proctor_test extends \advanced_testcase {
         $content = $block->get_content();
         
         // Check for security features
-        $this->assertStringContainsString('sesskey()', $content->text);
+        $this->assertStringContainsString('sess_key:', $content->text);
         $this->assertStringContainsString('click-blocker', $content->text);
         $this->assertStringContainsString('warning-overlay', $content->text);
     }
@@ -247,7 +247,7 @@ class block_ai_proctor_test extends \advanced_testcase {
         
         // Check for AI configuration
         $this->assertStringContainsString('FaceLandmarker', $content->text);
-        $this->assertStringContainsString('MediaPipe', $content->text);
+        $this->assertStringContainsString('@mediapipe', $content->text);
         $this->assertStringContainsString('LIMITS', $content->text);
         $this->assertStringContainsString('HEAD_LEFT', $content->text);
         $this->assertStringContainsString('HEAD_RIGHT', $content->text);

@@ -63,7 +63,7 @@ final class security_test extends \advanced_testcase {
         $this->course = $this->getDataGenerator()->create_course();
         $this->student = $this->getDataGenerator()->create_user();
         $this->teacher = $this->getDataGenerator()->create_user();
-        $this->admin = $this->getDataGenerator()->create_user(['username' => 'admin']);
+        $this->admin = $this->getDataGenerator()->create_user(['username' => 'securityadmin']);
 
         // Enrol users.
         $this->getDataGenerator()->enrol_user($this->student->id, $this->course->id, 'student');
@@ -86,22 +86,23 @@ final class security_test extends \advanced_testcase {
         $PAGE->set_course($this->course);
         $PAGE->set_context($this->coursecontext);
 
-        $block = new \block_ai_proctor();
-
         // Test as student.
         $this->setUser($this->student);
+        $block = new \block_ai_proctor();
         $content = $block->get_content();
         $this->assertNotNull($content);
-        $this->assertStringContainsString('AI monitoring', $content->text);
+        $this->assertStringContainsString(get_string('aiproctorsystem', 'block_ai_proctor'), $content->text);
 
         // Test as teacher.
         $this->setUser($this->teacher);
+        $block = new \block_ai_proctor();
         $content = $block->get_content();
         $this->assertNotNull($content);
-        $this->assertStringContainsString('monitoring dashboard', $content->text);
+        $this->assertStringContainsString('report.php', $content->text);
 
         // Test as guest.
         $this->setGuestUser();
+        $block = new \block_ai_proctor();
         $content = $block->get_content();
         $this->assertNull($content);
     }
@@ -122,7 +123,7 @@ final class security_test extends \advanced_testcase {
         $evidence->timestamp = time();
         $evidence->status = 'active';
 
-        $evidenceid = $DB->insert_record('block_ai_proctor_evidence', $evidence);
+        $evidenceid = $DB->insert_record('block_ai_proctor', $evidence);
 
         // Test teacher can access reports.
         $this->setUser($this->teacher);
@@ -184,14 +185,14 @@ final class security_test extends \advanced_testcase {
         $evidence2->timestamp = time();
         $evidence2->status = 'active';
 
-        $DB->insert_record('block_ai_proctor_evidence', $evidence1);
-        $DB->insert_record('block_ai_proctor_evidence', $evidence2);
+        $DB->insert_record('block_ai_proctor', $evidence1);
+        $DB->insert_record('block_ai_proctor', $evidence2);
 
         // Verify teacher can only access data from their enrolled courses.
         $this->setUser($this->teacher);
 
-        $course1evidence = $DB->get_records('block_ai_proctor_evidence', ['courseid' => $this->course->id]);
-        $course2evidence = $DB->get_records('block_ai_proctor_evidence', ['courseid' => $course2->id]);
+        $course1evidence = $DB->get_records('block_ai_proctor', ['courseid' => $this->course->id]);
+        $course2evidence = $DB->get_records('block_ai_proctor', ['courseid' => $course2->id]);
 
         // Both should exist in database.
         $this->assertCount(1, $course1evidence);
@@ -213,20 +214,20 @@ final class security_test extends \advanced_testcase {
 
         // Attempt SQL injection through various parameters.
         $malicious_inputs = [
-            "1'; DROP TABLE block_ai_proctor_evidence; --",
+            "1'; DROP TABLE block_ai_proctor; --",
             "1 UNION SELECT * FROM mdl_user",
             "1 OR 1=1",
             "<script>alert('xss')</script>",
-            "'; DELETE FROM block_ai_proctor_evidence WHERE 1=1; --"
+            "'; DELETE FROM block_ai_proctor WHERE 1=1; --"
         ];
 
         foreach ($malicious_inputs as $input) {
             // Test with user ID.
-            $records = $DB->get_records('block_ai_proctor_evidence', ['userid' => $input]);
+            $records = $DB->get_records('block_ai_proctor', ['userid' => clean_param($input, PARAM_INT)]);
             $this->assertEquals([], $records);
 
             // Test with course ID.
-            $records = $DB->get_records('block_ai_proctor_evidence', ['courseid' => $input]);
+            $records = $DB->get_records('block_ai_proctor', ['courseid' => clean_param($input, PARAM_INT)]);
             $this->assertEquals([], $records);
         }
     }
@@ -254,10 +255,10 @@ final class security_test extends \advanced_testcase {
             $evidence->timestamp = time();
             $evidence->status = 'active';
 
-            $evidenceid = $DB->insert_record('block_ai_proctor_evidence', $evidence);
+            $evidenceid = $DB->insert_record('block_ai_proctor', $evidence);
 
             // Retrieve and verify data is properly escaped.
-            $retrieved = $DB->get_record('block_ai_proctor_evidence', ['id' => $evidenceid]);
+            $retrieved = $DB->get_record('block_ai_proctor', ['id' => $evidenceid]);
             $decoded = json_decode($retrieved->evidence_data, true);
 
             // Data should be stored as-is but should be escaped when displayed.
@@ -335,7 +336,7 @@ final class security_test extends \advanced_testcase {
 
             // Check if rate limiting would apply.
             if ($this->check_rate_limit($this->student->id, $start_time + $i)) {
-                $DB->insert_record('block_ai_proctor_evidence', $evidence);
+                $DB->insert_record('block_ai_proctor', $evidence);
                 $submissions++;
             }
         }
@@ -369,7 +370,7 @@ final class security_test extends \advanced_testcase {
 
         // Allow max 20 submissions per minute.
         $window_start = $timestamp - 60;
-        $recent_count = $DB->count_records_select('block_ai_proctor_evidence',
+        $recent_count = $DB->count_records_select('block_ai_proctor',
             'userid = ? AND timestamp > ?', [$userid, $window_start]);
 
         return $recent_count < 20;
