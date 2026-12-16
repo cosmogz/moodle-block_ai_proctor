@@ -129,6 +129,7 @@ class tasks_test extends \advanced_testcase {
             'session_id' => 'old_session_123',
             'starttime' => time() - (400 * 24 * 60 * 60), // 400 days ago
             'endtime' => time() - (400 * 24 * 60 * 60) + 3600,
+            'last_activity' => time() - (400 * 24 * 60 * 60) + 3600,
             'duration' => 3600,
             'violationcount' => 2,
             'status' => 'completed'
@@ -142,6 +143,7 @@ class tasks_test extends \advanced_testcase {
             'session_id' => 'recent_session_456',
             'starttime' => time() - (30 * 24 * 60 * 60), // 30 days ago
             'endtime' => time() - (30 * 24 * 60 * 60) + 3600,
+            'last_activity' => time() - (30 * 24 * 60 * 60) + 3600,
             'duration' => 3600,
             'violationcount' => 1,
             'status' => 'completed'
