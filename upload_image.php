@@ -18,11 +18,11 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 // Log function for debugging
-function debug_log($message) {
+function block_ai_proctor_debug_log($message) {
     error_log("[AI_PROCTOR] " . $message);
 }
 
-debug_log("Upload request received from user " . $USER->id);
+block_ai_proctor_debug_log("Upload request received from user " . $USER->id);
 
 // Security: Require login and valid session
 require_login();
@@ -30,7 +30,7 @@ require_login();
 try {
     require_sesskey();
 } catch (Exception $e) {
-    debug_log("Session key validation failed: " . $e->getMessage());
+    block_ai_proctor_debug_log("Session key validation failed: " . $e->getMessage());
     http_response_code(403);
     echo json_encode(['error' => 'Invalid session - page may have expired. Please refresh.', 'code' => 'INVALID_SESSKEY']);
     exit;
@@ -42,7 +42,7 @@ $last_upload_time = get_user_preferences($rate_limit_key, 0);
 $min_interval = get_config('block_ai_proctor', 'upload_cooldown') ?: 2;
 
 if ((time() - $last_upload_time) < $min_interval) {
-    debug_log("Rate limit exceeded for user " . $USER->id);
+    block_ai_proctor_debug_log("Rate limit exceeded for user " . $USER->id);
     http_response_code(429);
     echo json_encode(['error' => 'Rate limit exceeded', 'retry_after' => $min_interval, 'code' => 'RATE_LIMIT']);
     exit;
@@ -52,20 +52,20 @@ set_user_preference($rate_limit_key, time());
 
 // Get and validate input
 $input = file_get_contents('php://input');
-debug_log("Input received: " . substr($input, 0, 200) . "...");
+block_ai_proctor_debug_log("Input received: " . substr($input, 0, 200) . "...");
 
 $data = json_decode($input, true);
 $json_error = json_last_error();
 
 if ($json_error !== JSON_ERROR_NONE) {
-    debug_log("JSON decode error: " . json_last_error_msg());
+    block_ai_proctor_debug_log("JSON decode error: " . json_last_error_msg());
     http_response_code(400);
     echo json_encode(['error' => 'Invalid JSON data: ' . json_last_error_msg(), 'code' => 'JSON_ERROR']);
     exit;
 }
 
 if (!$data || !isset($data['courseid']) || !isset($data['sesskey']) || !isset($data['batch_data'])) {
-    debug_log("Missing required fields in request");
+    block_ai_proctor_debug_log("Missing required fields in request");
     http_response_code(400);
     echo json_encode(['error' => 'Missing required fields (courseid, sesskey, batch_data)', 'code' => 'MISSING_FIELDS']);
     exit;
@@ -74,11 +74,11 @@ if (!$data || !isset($data['courseid']) || !isset($data['sesskey']) || !isset($d
 $courseid = clean_param($data['courseid'], PARAM_INT);
 $sesskey_sent = clean_param($data['sesskey'], PARAM_ALPHANUMEXT);
 
-debug_log("Processing request for course {$courseid}, sesskey validation...");
+block_ai_proctor_debug_log("Processing request for course {$courseid}, sesskey validation...");
 
 // Validate session key
 if ($sesskey_sent !== sesskey()) {
-    debug_log("Session key mismatch. Sent: {$sesskey_sent}, Expected: " . sesskey());
+    block_ai_proctor_debug_log("Session key mismatch. Sent: {$sesskey_sent}, Expected: " . sesskey());
     http_response_code(403);
     echo json_encode(['error' => 'Session key mismatch - please refresh page', 'code' => 'SESSKEY_MISMATCH']);
     exit;
@@ -87,7 +87,7 @@ if ($sesskey_sent !== sesskey()) {
 // Verify user is enrolled in course
 $context = context_course::instance($courseid);
 if (!is_enrolled($context, $USER)) {
-    debug_log("User {$USER->id} not enrolled in course {$courseid}");
+    block_ai_proctor_debug_log("User {$USER->id} not enrolled in course {$courseid}");
     http_response_code(403);
     echo json_encode(['error' => 'Not enrolled in course', 'code' => 'NOT_ENROLLED']);
     exit;
@@ -101,7 +101,7 @@ $banned = $DB->get_record('block_ai_proctor', [
 ]);
 
 if ($banned) {
-    debug_log("User {$USER->id} is banned from course {$courseid}");
+    block_ai_proctor_debug_log("User {$USER->id} is banned from course {$courseid}");
     http_response_code(403);
     echo json_encode(['error' => 'Access denied - Account suspended for this course', 'code' => 'USER_BANNED']);
     exit;
@@ -110,9 +110,9 @@ if ($banned) {
 // Prepare secure storage folder
 $evidence_folder = $CFG->dataroot . '/ai_proctor_evidence/';
 if (!file_exists($evidence_folder)) {
-    debug_log("Creating evidence folder: {$evidence_folder}");
+    block_ai_proctor_debug_log("Creating evidence folder: {$evidence_folder}");
     if (!mkdir($evidence_folder, 0755, true)) {
-        debug_log("Failed to create evidence folder");
+        block_ai_proctor_debug_log("Failed to create evidence folder");
         http_response_code(500);
         echo json_encode(['error' => 'Storage initialization failed', 'code' => 'STORAGE_INIT_FAILED']);
         exit;
@@ -123,11 +123,11 @@ if (!file_exists($evidence_folder)) {
 $uploaded_count = 0;
 $errors = [];
 
-debug_log("Processing " . count($data['batch_data']) . " evidence items");
+block_ai_proctor_debug_log("Processing " . count($data['batch_data']) . " evidence items");
 
 foreach ($data['batch_data'] as $index => $evidence) {
     try {
-        debug_log("Processing evidence item {$index}");
+        block_ai_proctor_debug_log("Processing evidence item {$index}");
         
         $record = new stdClass();
         $record->userid = $USER->id;
@@ -135,11 +135,11 @@ foreach ($data['batch_data'] as $index => $evidence) {
         $record->violation_type = isset($evidence['message']) ? substr($evidence['message'], 0, 255) : 'Unknown';
         $record->timecreated = time();
         $record->status = 'active';
-        $record->severity = determineSeverity($record->violation_type);
+        $record->severity = block_ai_proctor_determine_severity($record->violation_type);
         
         // Handle video evidence
         if (isset($evidence['video'])) {
-            debug_log("Processing video evidence");
+            block_ai_proctor_debug_log("Processing video evidence");
             
             $video_data = $evidence['video'];
             
@@ -149,7 +149,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
             
             if ($video_size > $max_size) {
                 $error_msg = "Video too large: " . round($video_size / 1024 / 1024, 2) . "MB";
-                debug_log($error_msg);
+                block_ai_proctor_debug_log($error_msg);
                 $errors[] = $error_msg;
                 continue;
             }
@@ -160,7 +160,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 $video_binary = base64_decode($video_base64);
                 
                 if ($video_binary === false) {
-                    debug_log("Invalid video encoding");
+                    block_ai_proctor_debug_log("Invalid video encoding");
                     $errors[] = "Invalid video encoding";
                     continue;
                 }
@@ -169,7 +169,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 $filepath = $evidence_folder . $filename;
                 
                 if (file_put_contents($filepath, $video_binary) === false) {
-                    debug_log("Failed to save video file");
+                    block_ai_proctor_debug_log("Failed to save video file");
                     $errors[] = "Failed to save video";
                     continue;
                 }
@@ -178,11 +178,11 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 $record->evidence_type = 'video';
                 $record->duration = isset($evidence['duration']) ? intval($evidence['duration']) : 5;
                 
-                debug_log("Video saved as {$filename}");
+                block_ai_proctor_debug_log("Video saved as {$filename}");
             }
             
         } elseif (isset($evidence['image'])) {
-            debug_log("Processing image evidence");
+            block_ai_proctor_debug_log("Processing image evidence");
             
             // Handle image evidence
             if (preg_match('/^data:image\/(\w+);base64,(.*)$/', $evidence['image'], $matches)) {
@@ -191,7 +191,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 $image_binary = base64_decode($image_base64);
                 
                 if ($image_binary === false) {
-                    debug_log("Invalid image encoding");
+                    block_ai_proctor_debug_log("Invalid image encoding");
                     continue;
                 }
                 
@@ -201,7 +201,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 if (file_put_contents($filepath, $image_binary) !== false) {
                     $record->evidence_path = $filename;
                     $record->evidence_type = 'image';
-                    debug_log("Image saved as {$filename}");
+                    block_ai_proctor_debug_log("Image saved as {$filename}");
                 }
             }
         }
@@ -211,20 +211,20 @@ foreach ($data['batch_data'] as $index => $evidence) {
             try {
                 $DB->insert_record('block_ai_proctor', $record);
                 $uploaded_count++;
-                debug_log("Database record inserted successfully");
+                block_ai_proctor_debug_log("Database record inserted successfully");
             } catch (dml_exception $e) {
-                debug_log("Database error: " . $e->getMessage());
+                block_ai_proctor_debug_log("Database error: " . $e->getMessage());
                 $errors[] = "Database error: " . $e->getMessage();
             }
         }
         
     } catch (Exception $e) {
-        debug_log("Exception processing evidence: " . $e->getMessage());
+        block_ai_proctor_debug_log("Exception processing evidence: " . $e->getMessage());
         $errors[] = $e->getMessage();
     }
 }
 
-debug_log("Upload complete: {$uploaded_count} uploaded, " . count($errors) . " errors");
+block_ai_proctor_debug_log("Upload complete: {$uploaded_count} uploaded, " . count($errors) . " errors");
 
 // Send success response
 http_response_code(200);
@@ -235,7 +235,7 @@ echo json_encode([
     'debug' => "Processed by user {$USER->id} at " . date('Y-m-d H:i:s')
 ]);
 
-function determineSeverity($violation_type) {
+function block_ai_proctor_determine_severity($violation_type) {
     $high = ['No Face', 'Talking', 'Multiple'];
     $medium = ['Looking Down', 'Turning'];
     
@@ -312,7 +312,7 @@ echo json_encode([
     'errors' => $errors
 ]);
 
-function determineSeverity($violation_type) {
+function block_ai_proctor_determine_severity($violation_type) {
     $high = ['No Face', 'Talking', 'Multiple'];
     $medium = ['Looking Down', 'Turning'];
     
