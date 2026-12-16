@@ -24,4 +24,3 @@ if (!file_exists($filepath)) {
 // 4. SERVE FILE
 header('Content-Type: image/jpeg');
 readfile($filepath);
-?>

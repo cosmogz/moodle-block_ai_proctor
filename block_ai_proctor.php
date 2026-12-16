@@ -2094,4 +2094,3 @@ class block_ai_proctor extends block_base {
         return $this->content;
     }
 }
-?>

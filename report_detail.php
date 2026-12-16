@@ -66,4 +66,3 @@ if (!$records) {
 }
 
 echo $OUTPUT->footer();
-?>

@@ -72,4 +72,3 @@ $tasks = array(
         'disabled' => 1                    // Disabled by default (enterprise feature)
     )
 );
-?>
