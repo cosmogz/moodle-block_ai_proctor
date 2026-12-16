@@ -22,7 +22,7 @@ if ($action === 'ban' && $target && confirm_sesskey()) {
     $record->message = '❌ DISQUALIFIED BY TEACHER';
     $record->timecreated = time();
     $DB->insert_record('block_ai_proctor', $record);
-    redirect(new moodle_url('/blocks/ai_proctor/report.php', ['courseid' => $courseid]), 'Student Disqualified.', null, \core\output\notification::NOTIFY_SUCCESS);
+    redirect(new moodle_url('/blocks/ai_proctor/report.php', ['courseid' => $courseid]), get_string('studentdisqualified', 'block_ai_proctor'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
 // 4. GET STUDENT DATA (Aggregated)
@@ -41,8 +41,8 @@ $students = $DB->get_records_sql($sql, [$courseid]);
 // 5. SETUP PAGE
 $PAGE->set_url(new moodle_url('/blocks/ai_proctor/report.php', ['courseid' => $courseid]));
 $PAGE->set_context($context);
-$PAGE->set_title('Proctor Command Center');
-$PAGE->set_heading('🛡️ AI Proctor Command Center');
+$PAGE->set_title(get_string('commandcenter', 'block_ai_proctor'));
+$PAGE->set_heading(get_string('proctorcommandcenter', 'block_ai_proctor'));
 $PAGE->set_pagelayout('report');
 
 echo $OUTPUT->header();
@@ -180,40 +180,40 @@ echo $OUTPUT->header();
 </style>
 
 <div class="main-header">
-    <h1>🛡️ AI Proctor Command Center</h1>
-    <p>Real-time exam monitoring and violation management system</p>
+    <h1><?php echo get_string('proctorcommandcenter', 'block_ai_proctor'); ?></h1>
+    <p><?php echo get_string('realtimemonitoringdescription', 'block_ai_proctor'); ?></p>
 </div>
 
 <div class="row mb-4">
     <div class="col-md-4">
         <div class="stat-box">
             <span class="stat-num"><?php echo count($students); ?></span>
-            <span class="stat-label">Students Monitored</span>
+            <span class="stat-label"><?php echo get_string('studentsmonitored', 'block_ai_proctor'); ?></span>
         </div>
     </div>
     <div class="col-md-4">
         <div class="stat-box">
             <?php $high = array_filter($students, function($s){ return $s->violations >= 5; }); ?>
             <span class="stat-num" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"><?php echo count($high); ?></span>
-            <span class="stat-label">High Risk</span>
+            <span class="stat-label"><?php echo get_string('highrisk', 'block_ai_proctor'); ?></span>
         </div>
     </div>
     <div class="col-md-4">
         <div class="stat-box">
             <?php $totalViolations = array_sum(array_map(function($s){ return $s->violations; }, $students)); ?>
             <span class="stat-num" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"><?php echo $totalViolations; ?></span>
-            <span class="stat-label">Total Violations</span>
+            <span class="stat-label"><?php echo get_string('totalviolations', 'block_ai_proctor'); ?></span>
         </div>
     </div>
 </div>
 
 <div class="section-header">
     <span>⚠️</span>
-    <span>Risk Leaderboard</span>
+    <span><?php echo get_string('riskleaderboard', 'block_ai_proctor'); ?></span>
 </div>
 
 <?php if (empty($students)): ?>
-    <div class="alert alert-info">No monitoring data yet. Waiting for students...</div>
+    <div class="alert alert-info"><?php echo get_string('nomonitoringdata', 'block_ai_proctor'); ?></div>
 <?php endif; ?>
 
 <div class="container-fluid p-0">
@@ -240,14 +240,14 @@ echo $OUTPUT->header();
                     </div>
                     <div class="col-md-4">
                         <div class="d-flex justify-content-between">
-                            <strong>Violations: <?php echo $v; ?></strong>
-                            <small class="text-muted">Last: <?php echo userdate($student->last_violation, '%H:%M'); ?></small>
+                            <strong><?php echo get_string('violationscount', 'block_ai_proctor', $v); ?></strong>
+                            <small class="text-muted"><?php echo get_string('lasttime', 'block_ai_proctor', userdate($student->last_violation, '%H:%M')); ?></small>
                         </div>
                         <div class="heat-bar-bg"><div class="heat-bar-fill" style="width: <?php echo $pct; ?>%; background: <?php echo $color; ?>;"></div></div>
                     </div>
                     <div class="col-md-4 text-right">
                         <a href="report_detail.php?courseid=<?php echo $courseid; ?>&userid=<?php echo $student->id; ?>" class="btn btn-sm btn-modern btn-modern-primary" style="margin-right: 8px;">
-                            🕵️ View Evidence
+                            <?php echo get_string('viewevidence', 'block_ai_proctor'); ?>
                         </a>
                         
                         <form method="post" style="display:inline-block;">
@@ -255,7 +255,7 @@ echo $OUTPUT->header();
                             <input type="hidden" name="target" value="<?php echo $student->id; ?>">
                             <input type="hidden" name="courseid" value="<?php echo $courseid; ?>">
                             <input type="hidden" name="sesskey" value="<?php echo sesskey(); ?>">
-                            <button type="submit" class="btn btn-sm btn-modern btn-modern-danger" onclick="return confirm('DISQUALIFY STUDENT?\n\nThis will block all future uploads and mark the student for review.\n\nContinue?')">Disqualify</button>
+                            <button type="submit" class="btn btn-sm btn-modern btn-modern-danger" data-confirm="<?php echo s(get_string('confirmdisqualify', 'block_ai_proctor')); ?>" onclick="return confirm(this.dataset.confirm)"><?php echo get_string('disqualify', 'block_ai_proctor'); ?></button>
                         </form>
                     </div>
                 </div>

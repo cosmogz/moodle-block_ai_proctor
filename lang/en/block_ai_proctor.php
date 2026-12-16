@@ -6,6 +6,27 @@ $string['ai_proctor'] = 'AI Proctor';
 $string['ai_proctor:addinstance'] = 'Add AI Proctor Block';
 $string['ai_proctor:myaddinstance'] = 'Add AI Proctor to My Moodle';
 $string['config_enabled'] = 'Enable Monitoring';
+$string['settings'] = 'Settings';
+$string['enableproctoring'] = 'Enable Proctoring?';
+$string['enableproctoring_help'] = 'Enable only for exams.';
+$string['commandcenter'] = 'Proctor Command Center';
+$string['proctorcommandcenter'] = 'AI Proctor Command Center';
+$string['realtimemonitoringdescription'] = 'Real-time exam monitoring and violation management system';
+$string['studentsmonitored'] = 'Students Monitored';
+$string['highrisk'] = 'High Risk';
+$string['totalviolations'] = 'Total Violations';
+$string['riskleaderboard'] = 'Risk Leaderboard';
+$string['nomonitoringdata'] = 'No monitoring data yet. Waiting for students...';
+$string['violationscount'] = 'Violations: {$a}';
+$string['lasttime'] = 'Last: {$a}';
+$string['viewevidence'] = '🕵️ View Evidence';
+$string['disqualify'] = 'Disqualify';
+$string['confirmdisqualify'] = 'DISQUALIFY STUDENT?\\n\\nThis will block all future uploads and mark the student for review.\\n\\nContinue?';
+$string['studentdisqualified'] = 'Student Disqualified.';
+$string['evidencedetail'] = 'Evidence Detail';
+$string['evidencefor'] = 'Evidence for: {$a}';
+$string['backtodashboard'] = '⬅️ Back to Dashboard';
+$string['noviolationsfound'] = 'No violations found for this student.';
 $string['privacy:metadata'] = 'The AI Proctor block stores proctoring data for monitoring purposes.';
 
 // Backup/Restore Language Strings
