@@ -18,9 +18,9 @@ if ($action === 'ban' && $target && confirm_sesskey()) {
     $record = new stdClass();
     $record->courseid = $courseid;
     $record->userid = $target;
-    $record->imagedata = 'banned'; 
-    $record->message = '❌ DISQUALIFIED BY TEACHER';
-    $record->timecreated = time();
+    $record->violation_type = 'DISQUALIFIED BY TEACHER';
+    $record->timestamp = time();
+    $record->status = 'banned';
     $DB->insert_record('block_ai_proctor', $record);
     redirect(new moodle_url('/blocks/ai_proctor/report.php', ['courseid' => $courseid]), 'Student Disqualified.', null, \core\output\notification::NOTIFY_SUCCESS);
 }
@@ -29,10 +29,11 @@ if ($action === 'ban' && $target && confirm_sesskey()) {
 // Sorts by Violation Count DESC (Red flag students at top)
 $sql = "SELECT u.id, u.firstname, u.lastname, u.email, u.picture, u.imagealt,
                COUNT(p.id) as violations, 
-               MAX(p.timecreated) as last_violation
+       MAX(p.timestamp) as last_violation
         FROM {user} u
         JOIN {block_ai_proctor} p ON p.userid = u.id
-        WHERE p.courseid = ? AND p.imagedata != 'banned'
+WHERE p.courseid = ? AND p.status != 'banned'
+      AND (p.imagedata IS NULL OR p.imagedata != 'banned')
         GROUP BY u.id, u.firstname, u.lastname, u.email, u.picture, u.imagealt
         ORDER BY violations DESC";
 
