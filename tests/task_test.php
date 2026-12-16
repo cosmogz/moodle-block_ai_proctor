@@ -18,6 +18,7 @@ defined('MOODLE_INTERNAL') || die();
  * @group block_ai_proctor
  * @covers \block_ai_proctor\task\cleanup_old_evidence
  * @covers \block_ai_proctor\task\generate_reports
+ * @covers \block_ai_proctor\task\archive_old_data
  */
 class tasks_test extends \advanced_testcase {
 
@@ -179,6 +180,22 @@ class tasks_test extends \advanced_testcase {
         $archiveTask = new archive_old_data();
         $this->assertNotEmpty($archiveTask->get_name());
         $this->assertTrue($archiveTask instanceof \core\task\scheduled_task);
+    }
+
+    /**
+     * Test all registered scheduled task classes can be loaded
+     */
+    public function test_scheduled_tasks_are_registered_and_loadable() {
+        $tasks = [];
+        require(__DIR__ . '/../db/tasks.php');
+
+        foreach ($tasks as $task) {
+            $this->assertTrue(class_exists($task['classname']), $task['classname']);
+            $this->assertTrue(
+                is_subclass_of($task['classname'], \core\task\scheduled_task::class),
+                $task['classname']
+            );
+        }
     }
 
     /**
