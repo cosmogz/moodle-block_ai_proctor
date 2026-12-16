@@ -77,7 +77,6 @@ class events_test extends \advanced_testcase {
         // Create and trigger event
         $event = violation_detected::create([
             'context' => $context,
-            'objectid' => 1,
             'userid' => $user->id,
             'other' => [
                 'violation_type' => 'Turning Left',

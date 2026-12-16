@@ -301,7 +301,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         );
         
         // Store report as configuration record
-        $config = new stdClass();
+        $config = new \stdClass();
         $config->courseid = 0; // Global configuration
         $config->setting_name = 'cleanup_report_' . date('Y-m-d', $starttime);
         $config->setting_value = json_encode($report);

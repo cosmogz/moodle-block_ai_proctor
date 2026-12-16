@@ -225,7 +225,7 @@ class generate_reports extends \core\task\scheduled_task {
             'compliance_report' => $compliance_report
         );
         
-        $config = new stdClass();
+        $config = new \stdClass();
         $config->courseid = 0;
         $config->setting_name = 'weekly_report_' . date('Y-W');
         $config->setting_value = json_encode($report);

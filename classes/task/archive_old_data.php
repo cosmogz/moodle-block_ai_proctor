@@ -253,7 +253,7 @@ class archive_old_data extends \core\task\scheduled_task {
         );
         
         // Save annual report
-        $config = new stdClass();
+        $config = new \stdClass();
         $config->courseid = 0;
         $config->setting_name = 'annual_compliance_' . date('Y');
         $config->setting_value = json_encode($report);
@@ -292,7 +292,7 @@ class archive_old_data extends \core\task\scheduled_task {
             )
         );
         
-        $config = new stdClass();
+        $config = new \stdClass();
         $config->courseid = 0;
         $config->setting_name = 'retention_summary_' . date('Y-m');
         $config->setting_value = json_encode($summary);
