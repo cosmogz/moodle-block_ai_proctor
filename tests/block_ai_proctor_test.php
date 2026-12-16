@@ -101,6 +101,15 @@ class block_ai_proctor_test extends \advanced_testcase {
     }
 
     /**
+     * Test block configuration strings are defined
+     */
+    public function test_configuration_strings_exist() {
+        $this->assertEquals('Settings', get_string('settings', 'block_ai_proctor'));
+        $this->assertEquals('Enable Proctoring?', get_string('enableproctoring', 'block_ai_proctor'));
+        $this->assertEquals('Enable only for Exams.', get_string('enableonlyforexams', 'block_ai_proctor'));
+    }
+
+    /**
      * Test content generation for site course
      */
     public function test_get_content_site_course() {

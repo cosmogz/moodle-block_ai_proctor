@@ -6,6 +6,9 @@ $string['ai_proctor'] = 'AI Proctor';
 $string['ai_proctor:addinstance'] = 'Add AI Proctor Block';
 $string['ai_proctor:myaddinstance'] = 'Add AI Proctor to My Moodle';
 $string['config_enabled'] = 'Enable Monitoring';
+$string['settings'] = 'Settings';
+$string['enableproctoring'] = 'Enable Proctoring?';
+$string['enableonlyforexams'] = 'Enable only for Exams.';
 $string['privacy:metadata'] = 'The AI Proctor block stores proctoring data for monitoring purposes.';
 
 // Backup/Restore Language Strings
