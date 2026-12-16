@@ -100,12 +100,9 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
      * @param array &$stats Statistics array to update
      */
     private function cleanup_evidence_files($cutoff_time, $file_cutoff, &$stats) {
-        global $DB, $CFG;
+        global $DB;
         
         $this->log_info('Starting evidence file cleanup');
-        
-        // Get evidence folder path
-        $evidence_folder = $CFG->dataroot . '/ai_proctor_evidence/';
         
         // Find old evidence records
         $old_evidence = $DB->get_records_select('block_ai_proctor', 
@@ -113,18 +110,11 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         
         foreach ($old_evidence as $evidence) {
             try {
-                // Delete associated file if it exists
-                if (!empty($evidence->evidence_path)) {
-                    $filepath = $evidence_folder . $evidence->evidence_path;
-                    if (file_exists($filepath)) {
-                        $filesize = filesize($filepath);
-                        if (unlink($filepath)) {
-                            $stats['files_deleted']++;
-                            $stats['space_freed'] += $filesize;
-                        } else {
-                            $stats['errors'][] = "Failed to delete file: {$evidence->evidence_path}";
-                        }
-                    }
+                foreach (\block_ai_proctor\local\file_manager::get_record_files($evidence) as $file) {
+                    $filesize = $file->get_filesize();
+                    $file->delete();
+                    $stats['files_deleted']++;
+                    $stats['space_freed'] += $filesize;
                 }
                 
                 // Delete legacy imagedata if it exists (base64 data)
@@ -146,7 +136,7 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
         }
         
         // Clean up orphaned files (files without database records)
-        $this->cleanup_orphaned_files($file_cutoff, $evidence_folder, $stats);
+        $this->cleanup_orphaned_files($file_cutoff, $stats);
         
         $this->log_info("Evidence cleanup completed: {$stats['evidence_deleted']} records, {$stats['files_deleted']} files");
     }
@@ -155,45 +145,30 @@ class cleanup_old_evidence extends \core\task\scheduled_task {
      * Clean up orphaned evidence files
      * 
      * @param int $file_cutoff File age cutoff timestamp
-     * @param string $evidence_folder Evidence folder path
      * @param array &$stats Statistics array to update
      */
-    private function cleanup_orphaned_files($file_cutoff, $evidence_folder, &$stats) {
+    private function cleanup_orphaned_files($file_cutoff, &$stats) {
         global $DB;
-        
-        if (!is_dir($evidence_folder)) {
-            return;
-        }
-        
+
         $this->log_info('Checking for orphaned evidence files');
-        
-        $files = scandir($evidence_folder);
         $orphaned_count = 0;
-        
-        foreach ($files as $filename) {
-            if ($filename == '.' || $filename == '..') {
-                continue;
-            }
-            
-            $filepath = $evidence_folder . $filename;
-            
-            // Check if file is old enough
-            if (filemtime($filepath) > $file_cutoff) {
-                continue;
-            }
-            
-            // Check if file has corresponding database record
-            $exists = $DB->record_exists('block_ai_proctor', array('evidence_path' => $filename));
-            
-            if (!$exists) {
-                // Orphaned file - delete it
-                $filesize = filesize($filepath);
-                if (unlink($filepath)) {
+
+        foreach ($DB->get_records('course') as $course) {
+            foreach ([\block_ai_proctor\local\file_manager::FILEAREA_EVIDENCE,
+                    \block_ai_proctor\local\file_manager::FILEAREA_COMPRESSED] as $filearea) {
+                foreach (\block_ai_proctor\local\file_manager::get_course_files($course->id, $filearea) as $file) {
+                    if ($file->get_timecreated() > $file_cutoff ||
+                            $DB->record_exists('block_ai_proctor', [
+                                'id' => $file->get_itemid(),
+                                'courseid' => $course->id,
+                            ])) {
+                        continue;
+                    }
+                    $filesize = $file->get_filesize();
+                    $file->delete();
                     $stats['files_deleted']++;
                     $stats['space_freed'] += $filesize;
                     $orphaned_count++;
-                } else {
-                    $stats['errors'][] = "Failed to delete orphaned file: {$filename}";
                 }
             }
         }

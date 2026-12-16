@@ -1,7 +1,7 @@
 <?php
 require_once('../../config.php');
 
-global $DB, $USER, $CFG, $PAGE, $OUTPUT;
+global $DB, $USER, $PAGE, $OUTPUT;
 
 // 1. GET PARAMETERS
 $courseid = required_param('courseid', PARAM_INT);
@@ -38,9 +38,12 @@ if (!$records) {
         // Skip the special "Banned" marker record
         if ($r->imagedata === 'banned') continue;
 
-        // --- THE FIX IS HERE ---
-        // We point to image.php which securely fetches the file from moodledata
-        $img_url = $CFG->wwwroot . '/blocks/ai_proctor/image.php?file=' . $r->imagedata;
+        $file = \block_ai_proctor\local\file_manager::get_evidence_file($r);
+        if (!$file) {
+            continue;
+        }
+        $img_url = moodle_url::make_pluginfile_url($context->id, 'block_ai_proctor',
+            \block_ai_proctor\local\file_manager::FILEAREA_EVIDENCE, $r->id, '/', $file->get_filename());
         
         $time = userdate($r->timecreated, '%H:%M:%S');
         $color = ($r->message == 'No Face') ? 'text-danger' : 'text-warning';
@@ -49,8 +52,8 @@ if (!$records) {
         echo "<div class='card shadow-sm'>";
         
         // Image Thumbnail
-        echo "<a href='$img_url' target='_blank'>
-                <img src='$img_url' class='card-img-top' style='height:160px; object-fit:cover; border-bottom:1px solid #eee;'>
+        echo "<a href='" . $img_url->out(false) . "' target='_blank'>
+                <img src='" . $img_url->out(false) . "' class='card-img-top' style='height:160px; object-fit:cover; border-bottom:1px solid #eee;'>
               </a>";
               
         // Evidence Info

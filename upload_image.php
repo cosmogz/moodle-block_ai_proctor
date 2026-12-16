@@ -11,7 +11,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once('../../config.php');
 
-global $DB, $USER, $CFG;
+global $DB, $USER;
 
 // Enable error reporting for debugging
 error_reporting(E_ALL);
@@ -107,18 +107,6 @@ if ($banned) {
     exit;
 }
 
-// Prepare secure storage folder
-$evidence_folder = $CFG->dataroot . '/ai_proctor_evidence/';
-if (!file_exists($evidence_folder)) {
-    debug_log("Creating evidence folder: {$evidence_folder}");
-    if (!mkdir($evidence_folder, 0755, true)) {
-        debug_log("Failed to create evidence folder");
-        http_response_code(500);
-        echo json_encode(['error' => 'Storage initialization failed', 'code' => 'STORAGE_INIT_FAILED']);
-        exit;
-    }
-}
-
 // Process evidence batch
 $uploaded_count = 0;
 $errors = [];
@@ -128,6 +116,8 @@ debug_log("Processing " . count($data['batch_data']) . " evidence items");
 foreach ($data['batch_data'] as $index => $evidence) {
     try {
         debug_log("Processing evidence item {$index}");
+        $recordid = 0;
+        $filecontent = null;
         
         $record = new stdClass();
         $record->userid = $USER->id;
@@ -166,14 +156,7 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 }
                 
                 $filename = 'v_' . $courseid . '_' . $USER->id . '_' . time() . '_' . uniqid() . '.webm';
-                $filepath = $evidence_folder . $filename;
-                
-                if (file_put_contents($filepath, $video_binary) === false) {
-                    debug_log("Failed to save video file");
-                    $errors[] = "Failed to save video";
-                    continue;
-                }
-                
+                $filecontent = $video_binary;
                 $record->evidence_path = $filename;
                 $record->evidence_type = 'video';
                 $record->duration = isset($evidence['duration']) ? intval($evidence['duration']) : 5;
@@ -196,25 +179,44 @@ foreach ($data['batch_data'] as $index => $evidence) {
                 }
                 
                 $filename = 'i_' . $courseid . '_' . $USER->id . '_' . time() . '_' . uniqid() . '.' . $image_type;
-                $filepath = $evidence_folder . $filename;
-                
-                if (file_put_contents($filepath, $image_binary) !== false) {
-                    $record->evidence_path = $filename;
-                    $record->evidence_type = 'image';
-                    debug_log("Image saved as {$filename}");
-                }
+                $filecontent = $image_binary;
+                $record->evidence_path = $filename;
+                $record->evidence_type = 'image';
+                debug_log("Image prepared as {$filename}");
             }
         }
         
         if (isset($record->evidence_path)) {
-            // Try to insert record
             try {
-                $DB->insert_record('block_ai_proctor', $record);
+                $recordid = $DB->insert_record('block_ai_proctor', $record);
+                \block_ai_proctor\local\file_manager::save_evidence(
+                    $courseid,
+                    $recordid,
+                    $filename,
+                    $filecontent
+                );
                 $uploaded_count++;
                 debug_log("Database record inserted successfully");
             } catch (dml_exception $e) {
+                if (!empty($recordid)) {
+                    \block_ai_proctor\local\file_manager::delete_record_files((object)[
+                        'id' => $recordid,
+                        'courseid' => $courseid,
+                    ]);
+                    $DB->delete_records('block_ai_proctor', ['id' => $recordid]);
+                }
                 debug_log("Database error: " . $e->getMessage());
                 $errors[] = "Database error: " . $e->getMessage();
+            } catch (Exception $e) {
+                if (!empty($recordid)) {
+                    \block_ai_proctor\local\file_manager::delete_record_files((object)[
+                        'id' => $recordid,
+                        'courseid' => $courseid,
+                    ]);
+                    $DB->delete_records('block_ai_proctor', ['id' => $recordid]);
+                }
+                debug_log("File storage error: " . $e->getMessage());
+                $errors[] = "Failed to save evidence";
             }
         }
         
@@ -233,83 +235,6 @@ echo json_encode([
     'uploaded' => $uploaded_count,
     'errors' => $errors,
     'debug' => "Processed by user {$USER->id} at " . date('Y-m-d H:i:s')
-]);
-
-function determineSeverity($violation_type) {
-    $high = ['No Face', 'Talking', 'Multiple'];
-    $medium = ['Looking Down', 'Turning'];
-    
-    foreach ($high as $type) {
-        if (stripos($violation_type, $type) !== false) return 'high';
-    }
-    foreach ($medium as $type) {
-        if (stripos($violation_type, $type) !== false) return 'medium';
-    }
-    return 'low';
-}
-?>
-                continue;
-            }
-            
-            // Extract base64 data
-            if (preg_match('/^data:video\/(\w+);base64,(.*)$/', $video_data, $matches)) {
-                $video_base64 = $matches[2];
-                $video_binary = base64_decode($video_base64);
-                
-                if ($video_binary === false) {
-                    $errors[] = "Invalid video encoding";
-                    continue;
-                }
-                
-                $filename = 'v_' . $courseid . '_' . $USER->id . '_' . time() . '_' . uniqid() . '.webm';
-                $filepath = $evidence_folder . $filename;
-                
-                if (file_put_contents($filepath, $video_binary) === false) {
-                    $errors[] = "Failed to save video";
-                    continue;
-                }
-                
-                $record->evidence_path = $filename;
-                $record->evidence_type = 'video';
-                $record->duration = isset($evidence['duration']) ? intval($evidence['duration']) : 5;
-            }
-            
-        } elseif (isset($evidence['image'])) {
-            // Handle image evidence
-            if (preg_match('/^data:image\/(\w+);base64,(.*)$/', $evidence['image'], $matches)) {
-                $image_type = $matches[1];
-                $image_base64 = $matches[2];
-                $image_binary = base64_decode($image_base64);
-                
-                if ($image_binary === false) {
-                    continue;
-                }
-                
-                $filename = 'i_' . $courseid . '_' . $USER->id . '_' . time() . '_' . uniqid() . '.' . $image_type;
-                $filepath = $evidence_folder . $filename;
-                
-                if (file_put_contents($filepath, $image_binary) !== false) {
-                    $record->evidence_path = $filename;
-                    $record->evidence_type = 'image';
-                }
-            }
-        }
-        
-        if (isset($record->evidence_path)) {
-            $DB->insert_record('block_ai_proctor', $record);
-            $uploaded_count++;
-        }
-        
-    } catch (Exception $e) {
-        $errors[] = $e->getMessage();
-    }
-}
-
-http_response_code(200);
-echo json_encode([
-    'success' => true,
-    'uploaded' => $uploaded_count,
-    'errors' => $errors
 ]);
 
 function determineSeverity($violation_type) {

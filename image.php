@@ -1,27 +1,33 @@
 <?php
 require_once('../../config.php');
 
-global $CFG;
+global $DB;
 
-// 1. GET FILENAME
-$file = required_param('file', PARAM_FILE);
+$evidenceid = optional_param('id', 0, PARAM_INT);
+$filename = optional_param('file', '', PARAM_FILE);
 
-// 2. SECURITY (Teachers Only)
 require_login();
-$system_context = context_system::instance();
-if (!has_capability('moodle/grade:viewall', $system_context) && !is_siteadmin()) {
-    die("Access Denied.");
+
+if ($evidenceid) {
+    $record = $DB->get_record('block_ai_proctor', ['id' => $evidenceid], '*', MUST_EXIST);
+} else if ($filename !== '') {
+    $record = $DB->get_record('block_ai_proctor', ['evidence_path' => $filename]);
+    if (!$record) {
+        $record = $DB->get_record('block_ai_proctor', ['imagedata' => $filename]);
+    }
+    if (!$record) {
+        throw new \moodle_exception('filenotfound', 'error');
+    }
+} else {
+    throw new \moodle_exception('missingparam', 'error', '', 'id');
 }
 
-// 3. LOCATE FILE
-$filepath = $CFG->dataroot . '/ai_proctor_evidence/' . $file;
+$context = context_course::instance($record->courseid);
+require_capability('moodle/grade:viewall', $context);
 
-if (!file_exists($filepath)) {
-    header('HTTP/1.0 404 Not Found');
-    die('Image not found.');
+$file = \block_ai_proctor\local\file_manager::get_evidence_file($record);
+if (!$file || $file->is_directory()) {
+    throw new \moodle_exception('filenotfound', 'error');
 }
 
-// 4. SERVE FILE
-header('Content-Type: image/jpeg');
-readfile($filepath);
-?>
+send_stored_file($file, 0, 0, false);

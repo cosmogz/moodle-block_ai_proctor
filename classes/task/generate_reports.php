@@ -117,7 +117,7 @@ class generate_reports extends \core\task\scheduled_task {
      * @return array Health report data
      */
     private function generate_health_report() {
-        global $DB, $CFG;
+        global $DB;
         
         $health = array();
         
@@ -126,25 +126,20 @@ class generate_reports extends \core\task\scheduled_task {
         $health['db_session_count'] = $DB->count_records('block_ai_proctor_sessions');
         $health['db_config_count'] = $DB->count_records('block_ai_proctor_config');
         
-        // File system health
-        $evidence_folder = $CFG->dataroot . '/ai_proctor_evidence/';
-        if (is_dir($evidence_folder)) {
-            $files = glob($evidence_folder . '*');
-            $health['file_count'] = count($files);
-            
-            $total_size = 0;
-            foreach ($files as $file) {
-                if (is_file($file)) {
-                    $total_size += filesize($file);
+        // File storage health.
+        $health['file_count'] = 0;
+        $total_size = 0;
+        foreach ($DB->get_records('course') as $course) {
+            foreach ([\block_ai_proctor\local\file_manager::FILEAREA_EVIDENCE,
+                    \block_ai_proctor\local\file_manager::FILEAREA_COMPRESSED] as $filearea) {
+                foreach (\block_ai_proctor\local\file_manager::get_course_files($course->id, $filearea) as $file) {
+                    $health['file_count']++;
+                    $total_size += $file->get_filesize();
                 }
             }
-            $health['total_file_size'] = $total_size;
-            $health['total_file_size_human'] = $this->format_bytes($total_size);
-        } else {
-            $health['file_count'] = 0;
-            $health['total_file_size'] = 0;
-            $health['total_file_size_human'] = '0 bytes';
         }
+        $health['total_file_size'] = $total_size;
+        $health['total_file_size_human'] = $this->format_bytes($total_size);
         
         // Orphaned records check
         $health['orphaned_files'] = $this->count_orphaned_files();
@@ -265,24 +260,21 @@ class generate_reports extends \core\task\scheduled_task {
      * @return int Number of orphaned files
      */
     private function count_orphaned_files() {
-        global $DB, $CFG;
+        global $DB;
         
-        $evidence_folder = $CFG->dataroot . '/ai_proctor_evidence/';
-        if (!is_dir($evidence_folder)) {
-            return 0;
-        }
-        
-        $files = scandir($evidence_folder);
         $orphaned = 0;
-        
-        foreach ($files as $filename) {
-            if ($filename == '.' || $filename == '..') {
-                continue;
-            }
-            
-            $exists = $DB->record_exists('block_ai_proctor', array('evidence_path' => $filename));
-            if (!$exists) {
-                $orphaned++;
+
+        foreach ($DB->get_records('course') as $course) {
+            foreach ([\block_ai_proctor\local\file_manager::FILEAREA_EVIDENCE,
+                    \block_ai_proctor\local\file_manager::FILEAREA_COMPRESSED] as $filearea) {
+                foreach (\block_ai_proctor\local\file_manager::get_course_files($course->id, $filearea) as $file) {
+                    if (!$DB->record_exists('block_ai_proctor', [
+                        'id' => $file->get_itemid(),
+                        'courseid' => $course->id,
+                    ])) {
+                        $orphaned++;
+                    }
+                }
             }
         }
         

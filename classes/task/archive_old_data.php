@@ -32,7 +32,7 @@ class archive_old_data extends \core\task\scheduled_task {
      * Execute the archiving task
      */
     public function execute() {
-        global $DB, $CFG;
+        global $DB;
         
         $starttime = time();
         $this->log_info('Starting AI Proctor data archiving');
@@ -100,21 +100,14 @@ class archive_old_data extends \core\task\scheduled_task {
             return;
         }
         
-        // Create archive directory
-        $archive_dir = $CFG->dataroot . '/ai_proctor_archive/';
-        if (!file_exists($archive_dir)) {
-            if (!mkdir($archive_dir, 0755, true)) {
-                $stats['errors'][] = 'Failed to create archive directory';
-                return;
-            }
-        }
-        
-        $archive_file = $archive_dir . 'violations_' . date('Y-m') . '.json';
+        $archive_filename = 'violations_' . date('Y-m') . '.json';
         $archived_data = array();
         
         // Load existing archive if it exists
-        if (file_exists($archive_file)) {
-            $existing_data = file_get_contents($archive_file);
+        $archivefile = get_file_storage()->get_file(\context_system::instance()->id, 'block_ai_proctor',
+            \block_ai_proctor\local\file_manager::FILEAREA_ARCHIVE, 0, '/', $archive_filename);
+        if ($archivefile) {
+            $existing_data = $archivefile->get_content();
             $archived_data = json_decode($existing_data, true) ?: array();
         }
         
@@ -148,8 +141,11 @@ class archive_old_data extends \core\task\scheduled_task {
         
         // Save updated archive
         if (!empty($archived_data)) {
-            file_put_contents($archive_file, json_encode($archived_data, JSON_PRETTY_PRINT));
-            $this->log_info("Archived {$stats['records_archived']} violation records to {$archive_file}");
+            \block_ai_proctor\local\file_manager::save_archive(
+                $archive_filename,
+                json_encode($archived_data, JSON_PRETTY_PRINT)
+            );
+            $this->log_info("Archived {$stats['records_archived']} violation records to {$archive_filename}");
         }
     }
     
@@ -160,64 +156,35 @@ class archive_old_data extends \core\task\scheduled_task {
      * @param array &$stats Statistics array
      */
     private function compress_evidence_files($cutoff_time, &$stats) {
-        global $CFG;
-        
         $this->log_info('Starting file compression process');
-        
-        $evidence_dir = $CFG->dataroot . '/ai_proctor_evidence/';
-        $compressed_dir = $CFG->dataroot . '/ai_proctor_compressed/';
-        
-        if (!is_dir($evidence_dir)) {
-            $this->log_info('No evidence directory found');
-            return;
-        }
-        
-        // Create compressed directory
-        if (!file_exists($compressed_dir)) {
-            if (!mkdir($compressed_dir, 0755, true)) {
-                $stats['errors'][] = 'Failed to create compressed directory';
-                return;
-            }
-        }
-        
-        $files = scandir($evidence_dir);
-        
-        foreach ($files as $filename) {
-            if ($filename == '.' || $filename == '..') {
+
+        global $DB;
+        $records = $DB->get_records('block_ai_proctor');
+        foreach ($records as $record) {
+            $file = \block_ai_proctor\local\file_manager::get_evidence_file($record);
+            if (!$file || $file->get_timecreated() > $cutoff_time) {
                 continue;
             }
-            
-            $filepath = $evidence_dir . $filename;
-            
-            // Check if file is old enough
-            if (filemtime($filepath) > $cutoff_time) {
-                continue;
-            }
-            
+
             try {
-                $original_size = filesize($filepath);
-                
-                // Compress file using gzip
-                $compressed_file = $compressed_dir . $filename . '.gz';
-                
-                if ($this->compress_file($filepath, $compressed_file)) {
-                    $compressed_size = filesize($compressed_file);
-                    $space_saved = $original_size - $compressed_size;
-                    
-                    // Remove original file
-                    if (unlink($filepath)) {
-                        $stats['files_compressed']++;
-                        $stats['space_saved'] += $space_saved;
-                    } else {
-                        unlink($compressed_file); // Remove compressed file if original deletion failed
-                        $stats['errors'][] = "Failed to remove original file: {$filename}";
-                    }
-                } else {
-                    $stats['errors'][] = "Failed to compress file: {$filename}";
+                $compressedcontent = gzencode($file->get_content(), 9);
+                if ($compressedcontent === false) {
+                    $stats['errors'][] = "Failed to compress file: {$file->get_filename()}";
+                    continue;
                 }
-                
+                $compressedfile = \block_ai_proctor\local\file_manager::save_compressed_evidence(
+                    $record->courseid,
+                    $record->id,
+                    $file->get_filename() . '.gz',
+                    $compressedcontent
+                );
+                $originalsize = $file->get_filesize();
+                $compressedsize = $compressedfile->get_filesize();
+                $file->delete();
+                $stats['files_compressed']++;
+                $stats['space_saved'] += $originalsize - $compressedsize;
             } catch (Exception $e) {
-                $stats['errors'][] = "Error compressing {$filename}: {$e->getMessage()}";
+                $stats['errors'][] = "Error compressing {$file->get_filename()}: {$e->getMessage()}";
             }
         }
         
@@ -225,34 +192,6 @@ class archive_old_data extends \core\task\scheduled_task {
             $this->log_info("Compressed {$stats['files_compressed']} files, saved " . 
                            $this->format_bytes($stats['space_saved']) . " of space");
         }
-    }
-    
-    /**
-     * Compress a file using gzip
-     * 
-     * @param string $source_file Source file path
-     * @param string $dest_file Destination compressed file path
-     * @return bool Success status
-     */
-    private function compress_file($source_file, $dest_file) {
-        $source = fopen($source_file, 'rb');
-        $dest = gzopen($dest_file, 'wb9'); // Maximum compression
-        
-        if (!$source || !$dest) {
-            if ($source) fclose($source);
-            if ($dest) gzclose($dest);
-            return false;
-        }
-        
-        while (!feof($source)) {
-            $chunk = fread($source, 4096);
-            gzwrite($dest, $chunk);
-        }
-        
-        fclose($source);
-        gzclose($dest);
-        
-        return file_exists($dest_file);
     }
     
     /**

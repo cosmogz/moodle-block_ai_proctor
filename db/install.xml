@@ -12,6 +12,7 @@
         <FIELD NAME="violation_type" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Type of violation: Looking Down, Turning Left, etc"/>
         <FIELD NAME="evidence_type" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false" COMMENT="Type of evidence: image, video, audio"/>
         <FIELD NAME="evidence_data" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Base64-encoded image or video data"/>
+        <FIELD NAME="evidence_path" TYPE="char" LENGTH="500" NOTNULL="false" SEQUENCE="false" COMMENT="File API filename for evidence"/>
         <FIELD NAME="file_path" TYPE="char" LENGTH="500" NOTNULL="false" SEQUENCE="false" COMMENT="Server file path for large evidence files"/>
         <FIELD NAME="file_size" TYPE="int" LENGTH="15" NOTNULL="false" SEQUENCE="false" COMMENT="File size in bytes"/>
         <FIELD NAME="ai_confidence" TYPE="number" LENGTH="5" DECIMALS="2" NOTNULL="false" SEQUENCE="false" COMMENT="AI confidence level 0-100%"/>
