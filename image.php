@@ -4,7 +4,7 @@ require_once('../../config.php');
 global $CFG;
 
 // 1. GET FILENAME
-$file = required_param('file', PARAM_FILE);
+$file = required_param('file', \core\param::FILE->value);
 
 // 2. SECURITY (Teachers Only)
 require_login();

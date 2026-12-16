@@ -11,6 +11,6 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_ai_proctor';
 $plugin->version = 2026012300;
-$plugin->requires = 2022041900; // Moodle 4.0
+$plugin->requires = 2024042200; // Moodle 4.4
 $plugin->maturity = MATURITY_STABLE;
 $plugin->release = 'v1.0.0';

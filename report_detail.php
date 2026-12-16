@@ -4,8 +4,8 @@ require_once('../../config.php');
 global $DB, $USER, $CFG, $PAGE, $OUTPUT;
 
 // 1. GET PARAMETERS
-$courseid = required_param('courseid', PARAM_INT);
-$userid   = required_param('userid', PARAM_INT);
+$courseid = required_param('courseid', \core\param::INT->value);
+$userid   = required_param('userid', \core\param::INT->value);
 
 // 2. SECURITY CHECKS
 require_login();
