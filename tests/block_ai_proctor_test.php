@@ -247,7 +247,7 @@ class block_ai_proctor_test extends \advanced_testcase {
         
         // Check for AI configuration
         $this->assertStringContainsString('FaceLandmarker', $content->text);
-        $this->assertStringContainsString('FaceLandmarker', $content->text);
+        $this->assertStringContainsString('mediapipe', strtolower($content->text));
         $this->assertStringContainsString('LIMITS', $content->text);
         $this->assertStringContainsString('HEAD_LEFT', $content->text);
         $this->assertStringContainsString('HEAD_RIGHT', $content->text);
