@@ -22,6 +22,8 @@ $PAGE->set_pagelayout('popup');
 
 echo $OUTPUT->header();
 
+echo '<div class="block_ai_proctor_report">';
+
 // 4. DISPLAY HEADER
 $user = $DB->get_record('user', ['id' => $userid]);
 echo "<h3>Evidence for: " . fullname($user) . "</h3>";
@@ -50,7 +52,7 @@ if (!$records) {
         
         // Image Thumbnail
         echo "<a href='$img_url' target='_blank'>
-                <img src='$img_url' class='card-img-top' style='height:160px; object-fit:cover; border-bottom:1px solid #eee;'>
+                <img src='$img_url' class='card-img-top block_ai_proctor_evidence_image'>
               </a>";
               
         // Evidence Info
@@ -65,5 +67,6 @@ if (!$records) {
     echo "</div>";
 }
 
+echo '</div>';
 echo $OUTPUT->footer();
 ?>

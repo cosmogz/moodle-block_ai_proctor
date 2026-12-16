@@ -166,6 +166,30 @@ class block_ai_proctor_test extends \advanced_testcase {
     }
 
     /**
+     * Test plugin styles are namespaced and not embedded in block content
+     */
+    public function test_styles_are_namespaced_and_not_inline() {
+        global $COURSE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+
+        $this->setUser($student);
+        $COURSE = $course;
+
+        $block = new \block_ai_proctor();
+        $content = $block->get_content();
+        $styles = file_get_contents(__DIR__ . '/../styles.css');
+
+        $this->assertDoesNotMatchRegularExpression('/<style\b|style\s*=/i', $content->text);
+        $this->assertNotFalse($styles);
+        $this->assertStringContainsString('.block_ai_proctor #ai-shield', $styles);
+        $this->assertStringContainsString('.block_ai_proctor_report .main-header', $styles);
+        $this->assertDoesNotMatchRegularExpression('/(?:^|})\s*(?:body|video)\s*\{/m', $styles);
+    }
+
+    /**
      * Test content caching
      */
     public function test_content_caching() {
